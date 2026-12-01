@@ -3,7 +3,7 @@
  "sources": {
   "national": "题库 current_answers（USCIS testupdates，题库记录 reviewed 09/18/2025）",
   "senators": "https://www.senate.gov/general/contact_information/senators_cfm.xml",
-  "representatives": "https://clerk.house.gov/xml/lists/MemberData.xml（publish-date October 1, 2026）",
+  "representatives": "https://clerk.house.gov/xml/lists/MemberData.xml（publish-date November 3, 2026）",
   "governors": "https://www.usa.gov/states/<state>（党派：https://www.nga.org/governors/<state>/）",
   "party": "众议员 clerk MemberData.xml <party>、参议员 senators_cfm.xml <party>、州长 nga.org 每州页面 Party",
   "capitals": "内置表，用 usa.gov 州长办公室城市对账"
@@ -57,7 +57,7 @@
   }
  },
  "states": {
-  "asOf": "2026-11-01",
+  "asOf": "2026-12-01",
   "byState": {
    "AL": {
     "name": "Alabama",
@@ -4682,13 +4682,13 @@
     "name": "Oklahoma",
     "senators": [
      {
-      "name": "Alan Armstrong",
+      "name": "Kevin Hern",
       "accepted": [
-       "Alan Armstrong",
-       "Armstrong"
+       "Kevin Hern",
+       "Hern"
       ],
       "party": "R",
-      "bioguideId": "A000383"
+      "bioguideId": "H001082"
      },
      {
       "name": "James Lankford",
@@ -6526,5 +6526,825 @@
     ]
    }
   }
- }
+ },
+ "dataVersion": 1,
+ "generatedAt": "2026-12-01T14:17:39.940Z",
+ "fetched": [
+  {
+   "url": "https://clerk.house.gov/xml/lists/MemberData.xml",
+   "file": "MemberData.xml",
+   "fetchedAt": "2026-12-01T14:15:41.273Z",
+   "status": 200,
+   "bytes": 557204,
+   "sha256": "84458803178118dd612e41ff119daf2976e59d9f96780d8c794eba52d717711d"
+  },
+  {
+   "url": "https://www.senate.gov/general/contact_information/senators_cfm.xml",
+   "file": "senators_cfm.xml",
+   "fetchedAt": "2026-12-01T14:15:42.539Z",
+   "status": 200,
+   "bytes": 52625,
+   "sha256": "5d89684f3d362cd7ff1f40cc38108d744804ec809f17399e232442034190b1aa"
+  },
+  {
+   "url": "https://www.usa.gov/states/alabama",
+   "file": "usagov/alabama.html",
+   "fetchedAt": "2026-12-01T14:15:43.780Z",
+   "status": 200,
+   "bytes": 35782,
+   "sha256": "1f0c917988b8d9325fcaeb57a98803767d6a07d47bfdce4307ae7573a574a7f2"
+  },
+  {
+   "url": "https://www.usa.gov/states/alaska",
+   "file": "usagov/alaska.html",
+   "fetchedAt": "2026-12-01T14:15:44.958Z",
+   "status": 200,
+   "bytes": 35832,
+   "sha256": "2d4df00b5a635a73ac4e29e0db50fc383226bded91c962267e4e669f65e699fb"
+  },
+  {
+   "url": "https://www.usa.gov/states/arizona",
+   "file": "usagov/arizona.html",
+   "fetchedAt": "2026-12-01T14:15:46.094Z",
+   "status": 200,
+   "bytes": 35480,
+   "sha256": "925c7877f9c5b6cb74173223e01b3c9f39f05eed02a40202cc988765c2aa59cf"
+  },
+  {
+   "url": "https://www.usa.gov/states/arkansas",
+   "file": "usagov/arkansas.html",
+   "fetchedAt": "2026-12-01T14:15:47.237Z",
+   "status": 200,
+   "bytes": 35638,
+   "sha256": "5a1520ad95ab5669402c9e49f1edfcd9312cb8c723e566dca3031daa967e69db"
+  },
+  {
+   "url": "https://www.usa.gov/states/california",
+   "file": "usagov/california.html",
+   "fetchedAt": "2026-12-01T14:15:48.551Z",
+   "status": 200,
+   "bytes": 35787,
+   "sha256": "2054dc7a6bccd80f49a9129a6f640da062342c8f9dd0cbac5d99d8b9f59df768"
+  },
+  {
+   "url": "https://www.usa.gov/states/colorado",
+   "file": "usagov/colorado.html",
+   "fetchedAt": "2026-12-01T14:15:49.569Z",
+   "status": 200,
+   "bytes": 35985,
+   "sha256": "38c534d83be21b181fa8097ddd6393dde53a4155f87c1c482086ceb060a9d86d"
+  },
+  {
+   "url": "https://www.usa.gov/states/connecticut",
+   "file": "usagov/connecticut.html",
+   "fetchedAt": "2026-12-01T14:15:50.697Z",
+   "status": 200,
+   "bytes": 35671,
+   "sha256": "9c55da4dde57c148f9d33e339b9afb35611dec01e60dcd6d3c8d20a595f51d39"
+  },
+  {
+   "url": "https://www.usa.gov/states/delaware",
+   "file": "usagov/delaware.html",
+   "fetchedAt": "2026-12-01T14:15:51.874Z",
+   "status": 200,
+   "bytes": 36137,
+   "sha256": "efa196e8871895b8c34cd82561d0fe2aadc784fb1dcd070c867a7e3e076e2e47"
+  },
+  {
+   "url": "https://www.usa.gov/states/florida",
+   "file": "usagov/florida.html",
+   "fetchedAt": "2026-12-01T14:15:53.010Z",
+   "status": 200,
+   "bytes": 35802,
+   "sha256": "d671f3404b3550292ea2c06612c7455577877b6cfc1d9f9858b417196c4899c9"
+  },
+  {
+   "url": "https://www.usa.gov/states/georgia",
+   "file": "usagov/georgia.html",
+   "fetchedAt": "2026-12-01T14:15:54.146Z",
+   "status": 200,
+   "bytes": 35925,
+   "sha256": "b3d06f2eec4978df3de51ebf9802f9f934f4f2417805b93eb8774cc6a6ca4a25"
+  },
+  {
+   "url": "https://www.usa.gov/states/hawaii",
+   "file": "usagov/hawaii.html",
+   "fetchedAt": "2026-12-01T14:15:55.284Z",
+   "status": 200,
+   "bytes": 36051,
+   "sha256": "31f77630afeb366005deb3a36a90c263fd8ca8a68686d04436cb2fcb63ccb078"
+  },
+  {
+   "url": "https://www.usa.gov/states/idaho",
+   "file": "usagov/idaho.html",
+   "fetchedAt": "2026-12-01T14:15:56.417Z",
+   "status": 200,
+   "bytes": 35878,
+   "sha256": "cc735ee64559cf650fbdc0b11d410c3924b8566cbd8746d717de4353dcd70aed"
+  },
+  {
+   "url": "https://www.usa.gov/states/illinois",
+   "file": "usagov/illinois.html",
+   "fetchedAt": "2026-12-01T14:15:57.577Z",
+   "status": 200,
+   "bytes": 36027,
+   "sha256": "2d6c47a03530f7386a1e393964a9e39d5063f9fd3b8069bca843951934614b67"
+  },
+  {
+   "url": "https://www.usa.gov/states/indiana",
+   "file": "usagov/indiana.html",
+   "fetchedAt": "2026-12-01T14:15:58.596Z",
+   "status": 200,
+   "bytes": 35888,
+   "sha256": "7dcae3bcdfe9afffa42ac74ff574aa257b8e07f1d84922d5bcfaeb6e52b4e134"
+  },
+  {
+   "url": "https://www.usa.gov/states/iowa",
+   "file": "usagov/iowa.html",
+   "fetchedAt": "2026-12-01T14:15:59.882Z",
+   "status": 200,
+   "bytes": 35998,
+   "sha256": "1d9519903a395a7bcfe4d5ce8ba32deaa647e91351d0109cc868e66e0f69fd5a"
+  },
+  {
+   "url": "https://www.usa.gov/states/kansas",
+   "file": "usagov/kansas.html",
+   "fetchedAt": "2026-12-01T14:16:01.021Z",
+   "status": 200,
+   "bytes": 36100,
+   "sha256": "3b396aed3581bfc660e08e2199fc58830a9926463fb95c2e711afb8145d939f1"
+  },
+  {
+   "url": "https://www.usa.gov/states/kentucky",
+   "file": "usagov/kentucky.html",
+   "fetchedAt": "2026-12-01T14:16:02.198Z",
+   "status": 200,
+   "bytes": 36052,
+   "sha256": "db564ba416cf0854a6009af854be0251fb1667878a2e70208b4f52aec17d7221"
+  },
+  {
+   "url": "https://www.usa.gov/states/louisiana",
+   "file": "usagov/louisiana.html",
+   "fetchedAt": "2026-12-01T14:16:03.331Z",
+   "status": 200,
+   "bytes": 35840,
+   "sha256": "f97fee5ea5432c09f674e0ea5442120848c5ebf3d658fb1b47842619225c5cac"
+  },
+  {
+   "url": "https://www.usa.gov/states/maine",
+   "file": "usagov/maine.html",
+   "fetchedAt": "2026-12-01T14:16:04.626Z",
+   "status": 200,
+   "bytes": 35843,
+   "sha256": "dd5c04ae8b190918ff9d9ff96dab694a809337f1b316c948984090d739d2ac55"
+  },
+  {
+   "url": "https://www.usa.gov/states/maryland",
+   "file": "usagov/maryland.html",
+   "fetchedAt": "2026-12-01T14:16:05.758Z",
+   "status": 200,
+   "bytes": 35977,
+   "sha256": "c49b57d33b293084f7cd7391e9ffce907d235a5785229ebe4f9c820006ee1033"
+  },
+  {
+   "url": "https://www.usa.gov/states/massachusetts",
+   "file": "usagov/massachusetts.html",
+   "fetchedAt": "2026-12-01T14:16:06.939Z",
+   "status": 200,
+   "bytes": 36483,
+   "sha256": "7e42cdcdeaa39fd6a6b7b58718276c712b22625ac5b583e3270b8869ac55c65e"
+  },
+  {
+   "url": "https://www.usa.gov/states/michigan",
+   "file": "usagov/michigan.html",
+   "fetchedAt": "2026-12-01T14:16:07.955Z",
+   "status": 200,
+   "bytes": 35884,
+   "sha256": "e4b5369e56aa859e0fdd1436474ae7285e2024cfbb61d45ad7d022c46f5d798c"
+  },
+  {
+   "url": "https://www.usa.gov/states/minnesota",
+   "file": "usagov/minnesota.html",
+   "fetchedAt": "2026-12-01T14:16:09.167Z",
+   "status": 200,
+   "bytes": 36043,
+   "sha256": "622db53c00714be7e5cf8e0decb370fe0474e624a4b2fa947c80248ffad0d852"
+  },
+  {
+   "url": "https://www.usa.gov/states/mississippi",
+   "file": "usagov/mississippi.html",
+   "fetchedAt": "2026-12-01T14:16:10.308Z",
+   "status": 200,
+   "bytes": 35658,
+   "sha256": "ab071d9d2c1c33460438d80005c86467ec3ab97a8da193f6ba33a5b43f9b8b90"
+  },
+  {
+   "url": "https://www.usa.gov/states/missouri",
+   "file": "usagov/missouri.html",
+   "fetchedAt": "2026-12-01T14:16:11.442Z",
+   "status": 200,
+   "bytes": 35747,
+   "sha256": "62c997faed48ca9aa2aa03475734fb618b4c235331dd5c79d2fbfca0dd413ad0"
+  },
+  {
+   "url": "https://www.usa.gov/states/montana",
+   "file": "usagov/montana.html",
+   "fetchedAt": "2026-12-01T14:16:12.634Z",
+   "status": 200,
+   "bytes": 35708,
+   "sha256": "fef409103a3afa397a9e603332bba9d0b7eb6f6fffe9b713c82011799d31e1d9"
+  },
+  {
+   "url": "https://www.usa.gov/states/nebraska",
+   "file": "usagov/nebraska.html",
+   "fetchedAt": "2026-12-01T14:16:13.765Z",
+   "status": 200,
+   "bytes": 35830,
+   "sha256": "065df0422197c6c0c80849a8a33075e57685f06c4a8ea5a897c15d415636fb24"
+  },
+  {
+   "url": "https://www.usa.gov/states/nevada",
+   "file": "usagov/nevada.html",
+   "fetchedAt": "2026-12-01T14:16:15.029Z",
+   "status": 200,
+   "bytes": 35828,
+   "sha256": "948acffa9ba8b7f1108f2693c342a9a09a0e00f5c6e283116d8e98543bb95823"
+  },
+  {
+   "url": "https://www.usa.gov/states/new-hampshire",
+   "file": "usagov/new-hampshire.html",
+   "fetchedAt": "2026-12-01T14:16:16.334Z",
+   "status": 200,
+   "bytes": 36010,
+   "sha256": "d5a4bba1ab10fb14e67ee86b2bd188bdbea05c2329f63cafb51fd684a121afaf"
+  },
+  {
+   "url": "https://www.usa.gov/states/new-jersey",
+   "file": "usagov/new-jersey.html",
+   "fetchedAt": "2026-12-01T14:16:17.483Z",
+   "status": 200,
+   "bytes": 36007,
+   "sha256": "3bcb5972a7fcc46bc29717e9b84afa7a9dc10d4f2d53ebd1369c4a6b64a56a16"
+  },
+  {
+   "url": "https://www.usa.gov/states/new-mexico",
+   "file": "usagov/new-mexico.html",
+   "fetchedAt": "2026-12-01T14:16:18.691Z",
+   "status": 200,
+   "bytes": 35571,
+   "sha256": "8362aaeb896d5164575edf88dac1afbf1928f333546684da82ed70089d03e845"
+  },
+  {
+   "url": "https://www.usa.gov/states/new-york",
+   "file": "usagov/new-york.html",
+   "fetchedAt": "2026-12-01T14:16:19.970Z",
+   "status": 200,
+   "bytes": 35743,
+   "sha256": "8d02b845016c9e149275dfe492cf5d3b008f814f55fb2f46d0e703e17c5774f6"
+  },
+  {
+   "url": "https://www.usa.gov/states/north-carolina",
+   "file": "usagov/north-carolina.html",
+   "fetchedAt": "2026-12-01T14:16:21.108Z",
+   "status": 200,
+   "bytes": 35942,
+   "sha256": "67a988c3fc33b336869a5313369ea90f9534e776b140593223c55acbac84e9b7"
+  },
+  {
+   "url": "https://www.usa.gov/states/north-dakota",
+   "file": "usagov/north-dakota.html",
+   "fetchedAt": "2026-12-01T14:16:22.125Z",
+   "status": 200,
+   "bytes": 35841,
+   "sha256": "0f835016b3237a59bef974542d53faf04c0b6b1c134d369a7d12d55a9b484128"
+  },
+  {
+   "url": "https://www.usa.gov/states/ohio",
+   "file": "usagov/ohio.html",
+   "fetchedAt": "2026-12-01T14:16:23.259Z",
+   "status": 200,
+   "bytes": 35884,
+   "sha256": "9eda8043ed845d628f56720784ba3025ede779e5b7daba67be6b8e00e91c858c"
+  },
+  {
+   "url": "https://www.usa.gov/states/oklahoma",
+   "file": "usagov/oklahoma.html",
+   "fetchedAt": "2026-12-01T14:16:24.464Z",
+   "status": 200,
+   "bytes": 35735,
+   "sha256": "c2a635fc9741f67853ff51436676082521c300ccaec3007dfc124920f2b03d19"
+  },
+  {
+   "url": "https://www.usa.gov/states/oregon",
+   "file": "usagov/oregon.html",
+   "fetchedAt": "2026-12-01T14:16:25.605Z",
+   "status": 200,
+   "bytes": 35917,
+   "sha256": "5d76a2e44d6c672d91c99d618d92d882c2919391f6c6ea3e94c6869f9c559c0c"
+  },
+  {
+   "url": "https://www.usa.gov/states/pennsylvania",
+   "file": "usagov/pennsylvania.html",
+   "fetchedAt": "2026-12-01T14:16:26.748Z",
+   "status": 200,
+   "bytes": 36309,
+   "sha256": "56b7a3c8e1c30fd0280f00547556c52b5cb1911796f7f3397ff21166a7cd38a4"
+  },
+  {
+   "url": "https://www.usa.gov/states/rhode-island",
+   "file": "usagov/rhode-island.html",
+   "fetchedAt": "2026-12-01T14:16:28.031Z",
+   "status": 200,
+   "bytes": 35855,
+   "sha256": "c944eaf275c59c94d15311ceaad3c1346b2964b8fbab43f26e739ba85cf9b935"
+  },
+  {
+   "url": "https://www.usa.gov/states/south-carolina",
+   "file": "usagov/south-carolina.html",
+   "fetchedAt": "2026-12-01T14:16:29.170Z",
+   "status": 200,
+   "bytes": 35940,
+   "sha256": "3962aa42357688a18bfd00411b81c6d1c8081dbf1bfeccb5f5aee7631c54448e"
+  },
+  {
+   "url": "https://www.usa.gov/states/south-dakota",
+   "file": "usagov/south-dakota.html",
+   "fetchedAt": "2026-12-01T14:16:30.441Z",
+   "status": 200,
+   "bytes": 35816,
+   "sha256": "52c2d1b8e6e48a0ad180e4c47c141806f48a2e6c62f0ff9c2e14d0eddfd4c33d"
+  },
+  {
+   "url": "https://www.usa.gov/states/tennessee",
+   "file": "usagov/tennessee.html",
+   "fetchedAt": "2026-12-01T14:16:31.737Z",
+   "status": 200,
+   "bytes": 35830,
+   "sha256": "48d7afe7b1e21e19be831d3813bec90c30cf6aa7cf32eeb9a20998c4eabe0c51"
+  },
+  {
+   "url": "https://www.usa.gov/states/texas",
+   "file": "usagov/texas.html",
+   "fetchedAt": "2026-12-01T14:16:32.952Z",
+   "status": 200,
+   "bytes": 35638,
+   "sha256": "c5935833e91604243ad7e000f50319efb0192590efab4b0b21153b95e87a4bed"
+  },
+  {
+   "url": "https://www.usa.gov/states/utah",
+   "file": "usagov/utah.html",
+   "fetchedAt": "2026-12-01T14:16:34.102Z",
+   "status": 200,
+   "bytes": 35834,
+   "sha256": "5a59fe7bb6c3b3fcc9c854ff161bf7ea69d2e672d2e0f0839f8676619d39d142"
+  },
+  {
+   "url": "https://www.usa.gov/states/vermont",
+   "file": "usagov/vermont.html",
+   "fetchedAt": "2026-12-01T14:16:35.315Z",
+   "status": 200,
+   "bytes": 35726,
+   "sha256": "ca0332f72b80bad3cb9c99bb851eaf19c947b38e25100cae6346f23e58f5fd66"
+  },
+  {
+   "url": "https://www.usa.gov/states/virginia",
+   "file": "usagov/virginia.html",
+   "fetchedAt": "2026-12-01T14:16:36.484Z",
+   "status": 200,
+   "bytes": 35832,
+   "sha256": "3dccc4340eb0c0122e62c281228c4874880f12148f0e49b8a4263278acbda8a1"
+  },
+  {
+   "url": "https://www.usa.gov/states/washington",
+   "file": "usagov/washington.html",
+   "fetchedAt": "2026-12-01T14:16:37.616Z",
+   "status": 200,
+   "bytes": 35781,
+   "sha256": "c0043ebf002c3d1c1bde209710d7cccbb05854492776c0af9c415b1e464b88d9"
+  },
+  {
+   "url": "https://www.usa.gov/states/west-virginia",
+   "file": "usagov/west-virginia.html",
+   "fetchedAt": "2026-12-01T14:16:38.899Z",
+   "status": 200,
+   "bytes": 35986,
+   "sha256": "faf33c62d879fe9fddbd111647c0be643d162206a63221b70440dbafc152fdc5"
+  },
+  {
+   "url": "https://www.usa.gov/states/wisconsin",
+   "file": "usagov/wisconsin.html",
+   "fetchedAt": "2026-12-01T14:16:40.033Z",
+   "status": 200,
+   "bytes": 35885,
+   "sha256": "39946ad4322b43cd9605442ad16b0fe4b30bb394fad4eb7a82723261be7a18ac"
+  },
+  {
+   "url": "https://www.usa.gov/states/wyoming",
+   "file": "usagov/wyoming.html",
+   "fetchedAt": "2026-12-01T14:16:41.179Z",
+   "status": 200,
+   "bytes": 35735,
+   "sha256": "7f15beb0f3da8f37c71e732774453f65ec5e3b2cc25cb5b2091f0e0e87a0d50e"
+  },
+  {
+   "url": "https://www.nga.org/governors/alabama/",
+   "file": "nga/alabama.html",
+   "fetchedAt": "2026-12-01T14:16:47.092Z",
+   "status": 200,
+   "bytes": 108504,
+   "sha256": "85464440fafc95e659eb67bc9e03234480eec404de5559eb563a8e44f52683a9"
+  },
+  {
+   "url": "https://www.nga.org/governors/alaska/",
+   "file": "nga/alaska.html",
+   "fetchedAt": "2026-12-01T14:16:48.148Z",
+   "status": 200,
+   "bytes": 107725,
+   "sha256": "58b30c08b78d12b9db543d732d931dbcd5dc7fbe78e2811a1ac5585df8783609"
+  },
+  {
+   "url": "https://www.nga.org/governors/arizona/",
+   "file": "nga/arizona.html",
+   "fetchedAt": "2026-12-01T14:16:49.203Z",
+   "status": 200,
+   "bytes": 106880,
+   "sha256": "6f6009b97472a03161ac35d42e4625b788e2e307fd2dfb931d12e3867aa38c5b"
+  },
+  {
+   "url": "https://www.nga.org/governors/arkansas/",
+   "file": "nga/arkansas.html",
+   "fetchedAt": "2026-12-01T14:16:50.260Z",
+   "status": 200,
+   "bytes": 108025,
+   "sha256": "0cb08c442ae51e53815eb5de4fba55164a31b3e7a9f1a925634cb6f71d166585"
+  },
+  {
+   "url": "https://www.nga.org/governors/california/",
+   "file": "nga/california.html",
+   "fetchedAt": "2026-12-01T14:16:51.314Z",
+   "status": 200,
+   "bytes": 106803,
+   "sha256": "8589d82439d277fc4b21673711174a2508f3b53705a42f37467005eec0d495ab"
+  },
+  {
+   "url": "https://www.nga.org/governors/colorado/",
+   "file": "nga/colorado.html",
+   "fetchedAt": "2026-12-01T14:16:52.370Z",
+   "status": 200,
+   "bytes": 106761,
+   "sha256": "033e71f2c8f8c376d8f7e99f06909bfba48363f8d5184ab1c9b2322864a3f7d7"
+  },
+  {
+   "url": "https://www.nga.org/governors/connecticut/",
+   "file": "nga/connecticut.html",
+   "fetchedAt": "2026-12-01T14:16:53.427Z",
+   "status": 200,
+   "bytes": 108373,
+   "sha256": "08ba2ec4a0edc2d80574858a44628fa6808e66b51468e662787fd15e0c43f1b1"
+  },
+  {
+   "url": "https://www.nga.org/governors/delaware/",
+   "file": "nga/delaware.html",
+   "fetchedAt": "2026-12-01T14:16:54.483Z",
+   "status": 200,
+   "bytes": 106752,
+   "sha256": "502e60170ff8d8fa6aa4f59752bc8463c778a6381534481ce6a9e1aeb40015f7"
+  },
+  {
+   "url": "https://www.nga.org/governors/florida/",
+   "file": "nga/florida.html",
+   "fetchedAt": "2026-12-01T14:16:55.537Z",
+   "status": 200,
+   "bytes": 107189,
+   "sha256": "fcb394301f0a1da32483352ead35d1cc1dcb3440ab86d3273c8aea91e9988984"
+  },
+  {
+   "url": "https://www.nga.org/governors/georgia/",
+   "file": "nga/georgia.html",
+   "fetchedAt": "2026-12-01T14:16:56.592Z",
+   "status": 200,
+   "bytes": 106882,
+   "sha256": "f90600df441c7a6d21934284f5d7774cbc1295a76f64463847289cc2a0fee5b2"
+  },
+  {
+   "url": "https://www.nga.org/governors/hawaii/",
+   "file": "nga/hawaii.html",
+   "fetchedAt": "2026-12-01T14:16:57.647Z",
+   "status": 200,
+   "bytes": 109351,
+   "sha256": "1f69a118a16769fbd452b39eea35a64b1572c0870c293b3242b6ac73589b9faf"
+  },
+  {
+   "url": "https://www.nga.org/governors/idaho/",
+   "file": "nga/idaho.html",
+   "fetchedAt": "2026-12-01T14:16:58.702Z",
+   "status": 200,
+   "bytes": 107508,
+   "sha256": "4d873ca3073499e12e866806b3fda37b70279f35f51de46f038fecb1ca11a453"
+  },
+  {
+   "url": "https://www.nga.org/governors/illinois/",
+   "file": "nga/illinois.html",
+   "fetchedAt": "2026-12-01T14:16:59.757Z",
+   "status": 200,
+   "bytes": 107191,
+   "sha256": "7d60a8c8a08151a9e5ae83c5f227a519bdf3eb766f86a2df74b46e3827c13847"
+  },
+  {
+   "url": "https://www.nga.org/governors/indiana/",
+   "file": "nga/indiana.html",
+   "fetchedAt": "2026-12-01T14:17:00.812Z",
+   "status": 200,
+   "bytes": 108191,
+   "sha256": "de715cf83b126cbc3731110cd10f6aabe7c41c5d1c7990a642a2261802f3e9f4"
+  },
+  {
+   "url": "https://www.nga.org/governors/iowa/",
+   "file": "nga/iowa.html",
+   "fetchedAt": "2026-12-01T14:17:01.884Z",
+   "status": 200,
+   "bytes": 107753,
+   "sha256": "e31057f483f6e9902ec0178005ff6d252d8c68f273603a3916ea9e59b9f01490"
+  },
+  {
+   "url": "https://www.nga.org/governors/kansas/",
+   "file": "nga/kansas.html",
+   "fetchedAt": "2026-12-01T14:17:02.945Z",
+   "status": 200,
+   "bytes": 106556,
+   "sha256": "49b21731b1421a15bd09385f2007f06e80457bd19d71c0d3e7edd6bb436191fb"
+  },
+  {
+   "url": "https://www.nga.org/governors/kentucky/",
+   "file": "nga/kentucky.html",
+   "fetchedAt": "2026-12-01T14:17:04.011Z",
+   "status": 200,
+   "bytes": 110861,
+   "sha256": "4106f8c60bd1159885d10dd395528e94c4ab5c843633f2ff829dab985b1324aa"
+  },
+  {
+   "url": "https://www.nga.org/governors/louisiana/",
+   "file": "nga/louisiana.html",
+   "fetchedAt": "2026-12-01T14:17:05.067Z",
+   "status": 200,
+   "bytes": 106980,
+   "sha256": "0930b2053e711b2855684b85c31dc110ac3aad1a971195a93c93f3d5e080ed3c"
+  },
+  {
+   "url": "https://www.nga.org/governors/maine/",
+   "file": "nga/maine.html",
+   "fetchedAt": "2026-12-01T14:17:06.123Z",
+   "status": 200,
+   "bytes": 109472,
+   "sha256": "24a4f14051efbc4d3b4b23f08d1eaaaa5cabb2692b020090671c10de9552769a"
+  },
+  {
+   "url": "https://www.nga.org/governors/maryland/",
+   "file": "nga/maryland.html",
+   "fetchedAt": "2026-12-01T14:17:07.180Z",
+   "status": 200,
+   "bytes": 108314,
+   "sha256": "7a968e928e8b2b15c05f40b8d5dd0bf2fd4f9398bded899b85aabe19dd7170db"
+  },
+  {
+   "url": "https://www.nga.org/governors/massachusetts/",
+   "file": "nga/massachusetts.html",
+   "fetchedAt": "2026-12-01T14:17:08.236Z",
+   "status": 200,
+   "bytes": 108374,
+   "sha256": "b6bd40bed8d07ca8bae00ed7c622ba9c75b1f52dcd640905c877761876a3a10d"
+  },
+  {
+   "url": "https://www.nga.org/governors/michigan/",
+   "file": "nga/michigan.html",
+   "fetchedAt": "2026-12-01T14:17:09.291Z",
+   "status": 200,
+   "bytes": 107202,
+   "sha256": "0dd38c90726d2fd280a0af2c8248042f04eb6cca7604f4e6057abbd3a7f4ba97"
+  },
+  {
+   "url": "https://www.nga.org/governors/minnesota/",
+   "file": "nga/minnesota.html",
+   "fetchedAt": "2026-12-01T14:17:10.345Z",
+   "status": 200,
+   "bytes": 107264,
+   "sha256": "8321d6686edcbed51f9512df1dab56af27d0d7c83b8f46a7deb48dff3a4ede48"
+  },
+  {
+   "url": "https://www.nga.org/governors/mississippi/",
+   "file": "nga/mississippi.html",
+   "fetchedAt": "2026-12-01T14:17:11.399Z",
+   "status": 200,
+   "bytes": 108927,
+   "sha256": "1c3e5d5aa7cacd012f66cac7e1cf84a3251da9fa0e2bd0aef789f928d5c2b7f6"
+  },
+  {
+   "url": "https://www.nga.org/governors/missouri/",
+   "file": "nga/missouri.html",
+   "fetchedAt": "2026-12-01T14:17:12.453Z",
+   "status": 200,
+   "bytes": 107610,
+   "sha256": "72329ed385698f37596d18c3302e0f0709741a58fecae155888697eb4a6e96bf"
+  },
+  {
+   "url": "https://www.nga.org/governors/montana/",
+   "file": "nga/montana.html",
+   "fetchedAt": "2026-12-01T14:17:13.508Z",
+   "status": 200,
+   "bytes": 106690,
+   "sha256": "5bed56db6cdde4fb6c0313a6fab387a5f97d2e705a720136a07195139e1ad1cb"
+  },
+  {
+   "url": "https://www.nga.org/governors/nebraska/",
+   "file": "nga/nebraska.html",
+   "fetchedAt": "2026-12-01T14:17:14.562Z",
+   "status": 200,
+   "bytes": 106844,
+   "sha256": "861cf71e7f0d082eb6396cb90f8c88338c8ee3948de9109e7e66cb2cb539591f"
+  },
+  {
+   "url": "https://www.nga.org/governors/nevada/",
+   "file": "nga/nevada.html",
+   "fetchedAt": "2026-12-01T14:17:15.617Z",
+   "status": 200,
+   "bytes": 107386,
+   "sha256": "dab4d40da9159936718b9d3f79275bd1e8e38ac43312d96a140b69aca417dc0d"
+  },
+  {
+   "url": "https://www.nga.org/governors/new-hampshire/",
+   "file": "nga/new-hampshire.html",
+   "fetchedAt": "2026-12-01T14:17:16.673Z",
+   "status": 200,
+   "bytes": 109245,
+   "sha256": "8c71e5d882eac6df111dd4014ac380695404da5b70ef3def6c75417b93244fcf"
+  },
+  {
+   "url": "https://www.nga.org/governors/new-jersey/",
+   "file": "nga/new-jersey.html",
+   "fetchedAt": "2026-12-01T14:17:17.728Z",
+   "status": 200,
+   "bytes": 106494,
+   "sha256": "0043d382deba5c7f26039c8981135ce1c69ec5c199f6574cdeec0badab8156d3"
+  },
+  {
+   "url": "https://www.nga.org/governors/new-mexico/",
+   "file": "nga/new-mexico.html",
+   "fetchedAt": "2026-12-01T14:17:18.787Z",
+   "status": 200,
+   "bytes": 107648,
+   "sha256": "23e37a15ecfaf794a3cb79c7f3a371bbdaabec9154bd1de12c04a7068f1cd487"
+  },
+  {
+   "url": "https://www.nga.org/governors/new-york/",
+   "file": "nga/new-york.html",
+   "fetchedAt": "2026-12-01T14:17:19.842Z",
+   "status": 200,
+   "bytes": 106827,
+   "sha256": "47b6d4d233b00b83cdb0d38f11e43d2e847b3942b766b9740ad81349e83a2a72"
+  },
+  {
+   "url": "https://www.nga.org/governors/north-carolina/",
+   "file": "nga/north-carolina.html",
+   "fetchedAt": "2026-12-01T14:17:20.898Z",
+   "status": 200,
+   "bytes": 107825,
+   "sha256": "4df88959e7506db1bd2b9758dfd452e1cff87f30e683bd82f00d265c60a935c1"
+  },
+  {
+   "url": "https://www.nga.org/governors/north-dakota/",
+   "file": "nga/north-dakota.html",
+   "fetchedAt": "2026-12-01T14:17:21.955Z",
+   "status": 200,
+   "bytes": 107642,
+   "sha256": "3f1425f6f759d6e45aff67101a42db7b6b4dac3e2a0541d288adf1d4c3fbba61"
+  },
+  {
+   "url": "https://www.nga.org/governors/ohio/",
+   "file": "nga/ohio.html",
+   "fetchedAt": "2026-12-01T14:17:23.016Z",
+   "status": 200,
+   "bytes": 107044,
+   "sha256": "973c0ee185df5d225c0126ea1aa371d4f17b98b3845a2cef6e038c60336b87d6"
+  },
+  {
+   "url": "https://www.nga.org/governors/oklahoma/",
+   "file": "nga/oklahoma.html",
+   "fetchedAt": "2026-12-01T14:17:24.071Z",
+   "status": 200,
+   "bytes": 106944,
+   "sha256": "ddeda68ecbd78ea6f6e5a3dc38901237f3a7e293bcf4f13d933ef50f99345d82"
+  },
+  {
+   "url": "https://www.nga.org/governors/oregon/",
+   "file": "nga/oregon.html",
+   "fetchedAt": "2026-12-01T14:17:25.125Z",
+   "status": 200,
+   "bytes": 108137,
+   "sha256": "8479d20dd138507da4ff117890c5998efbf616ace163e4623e59bc7857eb81ad"
+  },
+  {
+   "url": "https://www.nga.org/governors/pennsylvania/",
+   "file": "nga/pennsylvania.html",
+   "fetchedAt": "2026-12-01T14:17:26.182Z",
+   "status": 200,
+   "bytes": 109840,
+   "sha256": "04f4d843ad437e3d81bcd132464a3e4a5138d820bb016f451759b6098c0ce53a"
+  },
+  {
+   "url": "https://www.nga.org/governors/rhode-island/",
+   "file": "nga/rhode-island.html",
+   "fetchedAt": "2026-12-01T14:17:27.237Z",
+   "status": 200,
+   "bytes": 108094,
+   "sha256": "e64a8f55e9a577c877e33fe6b72ae5eef6bd2f06a378f5648c33fb76fc2bc396"
+  },
+  {
+   "url": "https://www.nga.org/governors/south-carolina/",
+   "file": "nga/south-carolina.html",
+   "fetchedAt": "2026-12-01T14:17:28.292Z",
+   "status": 200,
+   "bytes": 109759,
+   "sha256": "68ea02eb392dfbc35a6119403cf90399e150776478f11ae6a34a0a969c3e209c"
+  },
+  {
+   "url": "https://www.nga.org/governors/south-dakota/",
+   "file": "nga/south-dakota.html",
+   "fetchedAt": "2026-12-01T14:17:29.346Z",
+   "status": 200,
+   "bytes": 107359,
+   "sha256": "1423a14d2d3c0283aa4b34ac011a24b6d882a65a2942080779a64b7116c5910c"
+  },
+  {
+   "url": "https://www.nga.org/governors/tennessee/",
+   "file": "nga/tennessee.html",
+   "fetchedAt": "2026-12-01T14:17:30.400Z",
+   "status": 200,
+   "bytes": 107231,
+   "sha256": "c8458399f2c032bea5f9ed8ef703992fad2e14818a3e592acaa40fca87cf880d"
+  },
+  {
+   "url": "https://www.nga.org/governors/texas/",
+   "file": "nga/texas.html",
+   "fetchedAt": "2026-12-01T14:17:31.454Z",
+   "status": 200,
+   "bytes": 106147,
+   "sha256": "3fa06428705fed66374f6416bb24d733fd0332f6b984ad4150cb9c9cff44a28e"
+  },
+  {
+   "url": "https://www.nga.org/governors/utah/",
+   "file": "nga/utah.html",
+   "fetchedAt": "2026-12-01T14:17:32.511Z",
+   "status": 200,
+   "bytes": 107661,
+   "sha256": "d923a2dafe1ec9456393b32afcac5005901bf2bad515ff1307f1d45a44ab9bc4"
+  },
+  {
+   "url": "https://www.nga.org/governors/vermont/",
+   "file": "nga/vermont.html",
+   "fetchedAt": "2026-12-01T14:17:33.566Z",
+   "status": 200,
+   "bytes": 108284,
+   "sha256": "ed5347d6b0ec70f0cbe552b36b1760f4212cef19219cdfca68b438ce92f2ed66"
+  },
+  {
+   "url": "https://www.nga.org/governors/virginia/",
+   "file": "nga/virginia.html",
+   "fetchedAt": "2026-12-01T14:17:34.619Z",
+   "status": 200,
+   "bytes": 105454,
+   "sha256": "f3936eb2977a98c1efb3ac08024d2885080f9c71fb73f119ccc98e6f947ae267"
+  },
+  {
+   "url": "https://www.nga.org/governors/washington/",
+   "file": "nga/washington.html",
+   "fetchedAt": "2026-12-01T14:17:35.674Z",
+   "status": 200,
+   "bytes": 106838,
+   "sha256": "15eb7acfadabb3f3ee517f1523b5e3c166431debbb9cc173aa5c3b7bb7561f48"
+  },
+  {
+   "url": "https://www.nga.org/governors/west-virginia/",
+   "file": "nga/west-virginia.html",
+   "fetchedAt": "2026-12-01T14:17:36.730Z",
+   "status": 200,
+   "bytes": 107293,
+   "sha256": "0c01b1ed51d924f8310ce41a5cdafce1d380171329733e9cc19d492d23c79d91"
+  },
+  {
+   "url": "https://www.nga.org/governors/wisconsin/",
+   "file": "nga/wisconsin.html",
+   "fetchedAt": "2026-12-01T14:17:37.785Z",
+   "status": 200,
+   "bytes": 107361,
+   "sha256": "97aa01021d673e211375d5f07bdb716cdd1984379fe6d66bb4d3ab71ba5bbece"
+  },
+  {
+   "url": "https://www.nga.org/governors/wyoming/",
+   "file": "nga/wyoming.html",
+   "fetchedAt": "2026-12-01T14:17:38.840Z",
+   "status": 200,
+   "bytes": 107513,
+   "sha256": "c512b506ab7ec567b9b98227c5d78f92045ec3d6e7c092177c28298d05f3cdb5"
+  }
+ ]
 }
