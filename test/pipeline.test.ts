@@ -13,7 +13,9 @@ import { changesMarkdown, diffOfficials, validateOfficials } from '../pipeline/o
 import type { PipelineOfficials } from '../pipeline/officials/validate.ts';
 
 const SRC = new URL('../scripts/officials/src', import.meta.url).pathname;
-const BUNDLED = new URL('../public/officials.json', import.meta.url).pathname;
+// The published list at the time of the scripts/officials/src snapshot (2026-11-02): public/officials.json before 8c4ac28.
+// public/officials.json itself changes with the daily update (8c4ac28: OK senator Armstrong → Hern), so tests must not compare against it.
+const BUNDLED = new URL('./fixtures/officials-prev.json', import.meta.url).pathname;
 const quiet = () => {};
 const tmp = (p: string) => mkdtempSync(join(tmpdir(), p));
 const srcCopy = () => { const d = tmp('src-'); cpSync(SRC, d, { recursive: true }); return d; };

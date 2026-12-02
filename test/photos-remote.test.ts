@@ -19,7 +19,9 @@ import { photosChanged } from '../pipeline/officials/photos-changed.ts';
 import { run } from '../pipeline/officials/run.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-const data = parseOfficials(JSON.parse(readFileSync(join(ROOT, 'public', 'officials.json'), 'utf8'))) as OfficialsData;
+// The list matching the scripts/officials/src snapshot (2026-11-02), not the daily-updated public/officials.json.
+const PREV_FIXTURE = join(ROOT, 'test', 'fixtures', 'officials-prev.json');
+const data = parseOfficials(JSON.parse(readFileSync(PREV_FIXTURE, 'utf8'))) as OfficialsData;
 const people = peopleForNameAudio(data);
 const tmp = (p: string) => mkdtempSync(join(tmpdir(), p));
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -215,7 +217,7 @@ test('run()：带打包名单离线跑，照片只查没打包的人（现在只
     return new Response(JSON.stringify({ results: { bindings: [] } }), { status: 200 });
   }) as typeof fetch;
   const out = join(tmp('run-'), 'o');
-  const r = await run({ out, src: join(ROOT, 'scripts', 'officials', 'src'), prev: join(ROOT, 'public', 'officials.json'), now: new Date('2026-11-02T03:00:00Z'),
+  const r = await run({ out, src: join(ROOT, 'scripts', 'officials', 'src'), prev: PREV_FIXTURE, now: new Date('2026-11-02T03:00:00Z'),
     log: quiet, prevPhotos: tmp('prevp-'), photosFetch: fakeFetch, wait429Ms: 0, bundledPhotos: loadBundledIds() });
   assert.ok(r.ok, r.errors.join('\n'));
   const m = JSON.parse(readFileSync(join(out, 'photos-manifest.json'), 'utf8'));
@@ -231,7 +233,7 @@ test('run()：带打包名单离线跑，照片只查没打包的人（现在只
   // 命令行：--bundled-ids 指向不存在的文件 → 退出码非 0，不出产物（不会退回「全部重新找」）
   const out2 = join(tmp('run-'), 'o');
   const cli = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(ROOT, 'pipeline/officials/run.ts'),
-    '--out', out2, '--src', join(ROOT, 'scripts', 'officials', 'src'), '--prev', join(ROOT, 'public', 'officials.json'), '--bundled-ids', join(tmp('x-'), 'nope.json')], { encoding: 'utf8' });
+    '--out', out2, '--src', join(ROOT, 'scripts', 'officials', 'src'), '--prev', PREV_FIXTURE, '--bundled-ids', join(tmp('x-'), 'nope.json')], { encoding: 'utf8' });
   assert.notEqual(cli.status, 0);
   assert.match(cli.stderr, /nope\.json/);
   assert.equal(readdirSync(join(out2, '..')).length, 0);
