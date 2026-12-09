@@ -1,11 +1,34 @@
 {
  "version": 1,
- "generatedAt": "2026-11-04T04:04:27.410Z",
- "entries": [],
+ "generatedAt": "2026-12-09T17:46:46.596Z",
+ "entries": [
+  {
+   "id": "gov-AK",
+   "name": "Jonathan Kreiss-Tomkins",
+   "file": "photos/gov-AK.jpg",
+   "sha256": "dfb8bb3aae398907550756f4721f40782f1adbf37c9ed8b69f1e2ff13c4f9d5f",
+   "bytes": 8609,
+   "source": "wikimedia-commons",
+   "filePage": "https://commons.wikimedia.org/wiki/File:JKTphoto_(cropped).jpg",
+   "commonsFile": "JKTphoto (cropped).jpg",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "artist": "James Poulson",
+   "credit": "https://www.jktforak.com/",
+   "restrictions": "",
+   "attributionRequired": true,
+   "fetchedAt": "2026-12-09T17:46:46.596Z"
+  }
+ ],
  "missing": [
   {
    "id": "gov-IA",
    "name": "Kim Reynolds",
+   "why": "Wikidata 上找不到照片"
+  },
+  {
+   "id": "T000493",
+   "name": "Mark Tedford",
    "why": "Wikidata 上找不到照片"
   }
  ]
