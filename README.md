@@ -29,9 +29,19 @@ The USCIS civics test updates page itself is **watched, not used**: see [USCIS t
 - House: members plus vacancies equal 435, and the seats are exactly the 435 districts in `src/data/zctaDistricts.json`.
 - Required fields are present: name, accepted answers, party, and bioguideId for members of Congress.
 - The two sources must agree: usa.gov and nga.org name the same governor, and the governor's office city matches the capital.
+- Exception: a person can write a governor pin in `pipeline/officials/overrides.json` (see below). It is only used when usa.gov and nga.org disagree, nga.org names exactly the pinned person with the pinned party, and the pin has not expired. Any other mismatch still fails the run.
 - `dataVersion` never goes backwards. It increases by 1 only when people or parties change.
 - If more than 20 seats change at once, the run stops for a human to check. On the day a new Congress starts, run it manually with `allow_big_change`.
 - Finally, the app's own `parseOfficials` (`src/officials/index.ts`) must accept the file.
+
+## Governor pins (`pipeline/officials/overrides.json`)
+
+usa.gov can lag nga.org by days or weeks after an inauguration, and until they agree the whole run fails. After a person has checked a governor against an official state source, they can add a pin: state, office (`governor`), name, party (D / R / I), source URLs (https), `verifiedAt` and `expires` (YYYY-MM-DD, expires must be later). The pin supplies the name and party in `officials.json` and is listed in `CHANGES.md` under "手动 pin".
+
+- Used only when usa.gov and nga.org disagree, nga.org's name equals the pin's name, nga.org's party equals the pin's party, and today is not after `expires`.
+- usa.gov and nga.org agree again: the run passes and logs a notice that the pin can be deleted.
+- Expired and still needed, or nga.org does not match the pin: the run fails as before.
+- A malformed file fails the whole run. A missing file means no pins.
 
 ## Run locally
 

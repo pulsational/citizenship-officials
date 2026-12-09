@@ -20,7 +20,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildOfficials } from '../../scripts/officials/build.ts';
+import { buildOfficials, parsePins } from '../../scripts/officials/build.ts';
+import type { GovernorPin } from '../../scripts/officials/build.ts';
 import { parseOfficials } from '../../src/officials/index.ts';
 import { STATE_SLUGS, fetchAll, ngaTsv } from './fetch.ts';
 import type { Fetched } from './fetch.ts';
@@ -43,10 +44,24 @@ export interface RunOptions {
   photos?: boolean; prevPhotos?: string; photosFetch?: typeof fetch; wait429Ms?: number;
   /** 任务 PH：app 已打包照片的人（id → 名字），id 和名字都对得上的照片这一步跳过（命令行默认读 bundled-photo-ids.json） */
   bundledPhotos?: ReadonlyMap<string, string>;
+  /** 州长手动 pin：直接给（测试用），或者给文件路径；都不给就读 pipeline/officials/overrides.json（不存在 = 没有 pin；写坏了 = 整次失败） */
+  pins?: GovernorPin[]; overridesFile?: string;
 }
 
-export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[]; data?: PipelineOfficials }> {
+export const OVERRIDES_FILE = join(ROOT, 'pipeline', 'officials', 'overrides.json');
+
+export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[]; data?: PipelineOfficials; notices?: string[] }> {
   const log = o.log ?? console.log;
+  // 0. 手动 pin（先读，写坏了就不用抓了）
+  let pins: GovernorPin[];
+  try {
+    const file = o.overridesFile ?? OVERRIDES_FILE;
+    pins = o.pins ?? (existsSync(file) ? parsePins(JSON.parse(readFileSync(file, 'utf8'))) : []);
+  } catch (err) {
+    const msg = `overrides.json 读不了：${err instanceof Error ? err.message : err}`;
+    log(msg);
+    return { ok: false, errors: [msg] };
+  }
   // 1. 抓取（或用现成目录）
   let src = o.src, fetched: Fetched[];
   if (!src) {
@@ -67,7 +82,8 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   }
   const bank = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'bank.json'), 'utf8'));
   const fetchedDate = (fetched.map((f) => f.fetchedAt).sort().pop() ?? (o.now ?? new Date()).toISOString()).slice(0, 10);
-  const { data, problems } = buildOfficials(src, bank, fetchedDate);
+  const { data, problems, notices } = buildOfficials(src, bank, fetchedDate, { pins, today: (o.now ?? new Date()).toISOString().slice(0, 10) });
+  for (const n of notices) log(`注意：${n}`);
   // 3. 版本：和上一版比内容变了才 +1
   const prevPath = o.prev ?? join(ROOT, 'public', 'officials.json');
   const prevRaw = existsSync(prevPath) ? JSON.parse(readFileSync(prevPath, 'utf8')) : null;
@@ -90,7 +106,7 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
   const offJson = JSON.stringify(next, null, 1) + '\n';
-  const changesMd = changesMarkdown(changes, prev ? `${prevPath.replace(ROOT + '/', '')}（dataVersion ${prevVersion || '无'}，按州数据截至 ${prev.states.asOf}）` : '（没有上一版）', next);
+  const changesMd = changesMarkdown(changes, prev ? `${prevPath.replace(ROOT + '/', '')}（dataVersion ${prevVersion || '无'}，按州数据截至 ${prev.states.asOf}）` : '（没有上一版）', next, notices);
   let photoMd = '';
   const outFiles = ['officials.json', 'CHANGES.md'];
   if (o.photos !== false) {
@@ -115,7 +131,7 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   mkdirSync(dirname(outDir), { recursive: true });
   renameSync(tmp, outDir);
   log(`通过：dataVersion ${next.dataVersion}，${changes.length} 处变动；产物在 ${outDir}（${readdirSync(outDir).join('、')}）`);
-  return { ok: true, errors: [], data: next };
+  return { ok: true, errors: [], data: next, notices };
 }
 
 async function main() {

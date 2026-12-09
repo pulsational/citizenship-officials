@@ -101,7 +101,7 @@ export function validateOfficials(d: PipelineOfficials, prev: PipelineOfficials 
 }
 
 /** CHANGES.md：人话写和上一版比的变动 */
-export function changesMarkdown(changes: Change[], prevLabel: string, next: PipelineOfficials): string {
+export function changesMarkdown(changes: Change[], prevLabel: string, next: PipelineOfficials, notices: string[] = []): string {
   const kindZh = { representative: '众议员', senator: '参议员', governor: '州长' } as const;
   const lines = [`# 官员名单变动（dataVersion ${next.dataVersion}，${next.generatedAt}）`, '', `和上一版比：${prevLabel}`, ''];
   if (!changes.length) lines.push('**没有变动**：所有席位的人和党派都和上一版一样。');
@@ -118,5 +118,6 @@ export function changesMarkdown(changes: Change[], prevLabel: string, next: Pipe
   }
   const vac = Object.entries(next.states.byState).flatMap(([st, s]) => (s.vacancies ?? []).map((v) => `${st}-${v.district}（${v.note}）`));
   lines.push('', `现在空缺的众议员席位：${vac.length ? vac.join('；') : '无'}`);
+  if (notices.length) lines.push('', '## 手动 pin（人核实过的覆盖）', '', ...notices.map((n) => `- ${n}`));
   return lines.join('\n') + '\n';
 }
