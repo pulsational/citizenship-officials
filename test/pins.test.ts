@@ -3,7 +3,8 @@
 // 场景：2026-12-07 阿拉斯加新州长就职，nga.org 已更新、usa.gov 还写老州长。四种情况各一条，外加坏文件、默认文件。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../pipeline/officials/run.ts';
@@ -137,4 +138,33 @@ test('默认读仓库里的 pipeline/officials/overrides.json：AK 那条有出�
   const { r } = await go(scenario('Jonathan Kreiss-Tomkins', 'Democratic'));
   assert.deepEqual(r.errors, []);
   assert.equal(r.data!.states.byState.AK.governor!.name, 'Jonathan Kreiss-Tomkins');
+});
+
+test('产物 manifest.json 里记 pins：在用 = in-use，两源一致 = removable，没有 pin = 空', async () => {
+  const man = (out: string) => JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
+  let x = await go(scenario('Jonathan Kreiss-Tomkins', 'Democratic'), { pins: [PIN] });
+  assert.deepEqual(man(x.out).pins, [{ state: 'AK', status: 'in-use' }]);
+  x = await go(scenario('Jonathan Kreiss-Tomkins', 'Democratic', 'Jonathan Kreiss-Tomkins'), { pins: [PIN] });
+  assert.deepEqual(man(x.out).pins, [{ state: 'AK', status: 'removable' }]);
+  x = await go(scenario('Mike Dunleavy', 'Republican'), { pins: [PIN] });
+  assert.deepEqual(man(x.out).pins, [{ state: 'AK', status: 'removable' }], '两源一致（哪怕写的不是 pin 的人）pin 都用不上了');
+  x = await go(scenario('Mike Dunleavy', 'Republican'), { pins: [] });
+  assert.deepEqual(man(x.out).pins, []);
+});
+
+test('运行记录那一行写 pin 的状态：· pin AK 在用 / · pin AK 可删，放在结果和 USCIS 之间；没有 pin 的日子那一行不变', () => {
+  const ROOT = new URL('..', import.meta.url).pathname;
+  const work = tmp('runlog-pin-');
+  const prev = join(work, 'prev'), next = join(work, 'next'), runs = join(work, 'runs');
+  mkdirSync(prev); mkdirSync(next);
+  for (const d of [prev, next]) { cpSync(join(ROOT, 'public', 'officials.json'), join(d, 'officials.json')); writeFileSync(join(d, 'photos-manifest.json'), JSON.stringify({ version: 1, generatedAt: 'x', entries: [], missing: [] })); }
+  const cli = (pins: unknown, also?: string) => {
+    if (pins === undefined) rmSync(join(next, 'manifest.json'), { force: true }); else writeFileSync(join(next, 'manifest.json'), JSON.stringify({ dataVersion: 1, pins }));
+    return spawnSync(process.execPath, [join(ROOT, 'pipeline', 'officials', 'runlog.ts'), 'ok', '--prev', prev, '--next', next, '--dir', runs, '--run-url', 'https://github.com/x/y/actions/runs/1', '--now', '2026-12-10T14:03:00Z', ...(also ? ['--also', also] : [])], { encoding: 'utf8' });
+  };
+  assert.equal(cli([{ state: 'AK', status: 'in-use' }]).stdout.trim(), '没变化 · pin AK 在用');
+  assert.equal(cli([{ state: 'AK', status: 'removable' }]).stdout.trim(), '没变化 · pin AK 可删');
+  assert.equal(cli([{ state: 'AK', status: 'removable' }, { state: 'TX', status: 'in-use' }], 'USCIS 没变').stdout.trim(), '没变化 · pin AK 可删 · pin TX 在用 · USCIS 没变');
+  assert.equal(cli([]).stdout.trim(), '没变化');
+  assert.equal(cli(undefined).stdout.trim(), '没变化', '没有 manifest.json（老产物）也照常');
 });

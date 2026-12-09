@@ -41,6 +41,7 @@ usa.gov can lag nga.org by days or weeks after an inauguration, and until they a
 - Used only when usa.gov and nga.org disagree, nga.org's name equals the pin's name, nga.org's party equals the pin's party, and today is not after `expires`.
 - usa.gov and nga.org agree again: the run passes and logs a notice that the pin can be deleted.
 - Expired and still needed, or nga.org does not match the pin: the run fails as before.
+- The state of each pin (`in-use` or `removable`) is written to `manifest.json` and shown on the line in `runs/`, for example `没变化 · pin AK 在用`, so nobody has to open the job log.
 - A malformed file fails the whole run. A missing file means no pins.
 
 ## Run locally

@@ -82,7 +82,7 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   }
   const bank = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'bank.json'), 'utf8'));
   const fetchedDate = (fetched.map((f) => f.fetchedAt).sort().pop() ?? (o.now ?? new Date()).toISOString()).slice(0, 10);
-  const { data, problems, notices } = buildOfficials(src, bank, fetchedDate, { pins, today: (o.now ?? new Date()).toISOString().slice(0, 10) });
+  const { data, problems, notices, pinStatus } = buildOfficials(src, bank, fetchedDate, { pins, today: (o.now ?? new Date()).toISOString().slice(0, 10) });
   for (const n of notices) log(`注意：${n}`);
   // 3. 版本：和上一版比内容变了才 +1
   const prevPath = o.prev ?? join(ROOT, 'public', 'officials.json');
@@ -126,7 +126,7 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   writeFileSync(join(tmp, 'officials.json'), offJson);
   writeFileSync(join(tmp, 'CHANGES.md'), changesMd + photoMd);
   const files = outFiles.map((f) => { const b = readFileSync(join(tmp, f)); return { path: f, sha256: sha(b), bytes: b.length }; });
-  writeFileSync(join(tmp, 'manifest.json'), JSON.stringify({ dataVersion: next.dataVersion, generatedAt: next.generatedAt, contentHash: contentHash(next), files }, null, 1) + '\n');
+  writeFileSync(join(tmp, 'manifest.json'), JSON.stringify({ dataVersion: next.dataVersion, generatedAt: next.generatedAt, contentHash: contentHash(next), files, pins: pinStatus }, null, 1) + '\n');
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(dirname(outDir), { recursive: true });
   renameSync(tmp, outDir);

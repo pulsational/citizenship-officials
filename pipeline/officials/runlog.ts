@@ -136,6 +136,17 @@ export function appendLog(dir: string, now: Date, line: string): string {
   return f;
 }
 
+/** 一条 pin 一个标签：「pin AK 在用」「pin AK 可删」 */
+export function pinTags(pins: { state: string; status: string }[]): string[] {
+  return pins.map((p) => `pin ${p.state} ${p.status === 'removable' ? '可删' : '在用'}`);
+}
+
+function readPins(file: string): { state: string; status: string }[] {
+  if (!existsSync(file)) return [];
+  const m = JSON.parse(readFileSync(file, 'utf8'));
+  return Array.isArray(m.pins) ? m.pins : [];
+}
+
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
@@ -160,6 +171,8 @@ function main() {
     if (!Array.isArray(nextManifest.entries)) throw new Error('这次的 photos-manifest.json 没有 entries');
     result = resultText(listChanges(prevOfficials, readJson(join(nextDir, 'officials.json'))), photoChanges(prevManifest, nextManifest));
   }
+  // 手动 pin 的状态（run.ts 写在产物的 manifest.json 里）：在用 / 可删，接在结果后面；没有 manifest 或没有 pin 就不写
+  if (mode === 'ok') result = [result, ...pinTags(readPins(join(opt('next')!, 'manifest.json')))].join(' · ');
   // 任务 OF2：USCIS testupdates 那一步的结果（USCIS 没变 / USCIS 变了… / USCIS 检查失败：…）接在同一行后面
   const also = opt('also')?.trim();
   if (also) result = `${result} · ${also}`;
