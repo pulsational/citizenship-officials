@@ -1,7 +1,24 @@
 {
  "version": 1,
- "generatedAt": "2026-12-09T17:46:46.596Z",
+ "generatedAt": "2026-12-16T14:11:07.835Z",
  "entries": [
+  {
+   "id": "B000944",
+   "name": "Sherrod Brown",
+   "file": "photos/B000944.jpg",
+   "sha256": "96fa8565097ed28ed6a21e1e289b0505af63057c23d957772bddf6c5dda8aa7e",
+   "bytes": 4935,
+   "source": "wikimedia-commons",
+   "filePage": "https://commons.wikimedia.org/wiki/File:Sherrod_Brown_113th_Congress.jpg",
+   "commonsFile": "Sherrod Brown 113th Congress.jpg",
+   "license": "Public domain",
+   "licenseUrl": "",
+   "artist": "US Congress",
+   "credit": "U.S. Government Printing Office",
+   "restrictions": "",
+   "attributionRequired": false,
+   "fetchedAt": "2026-12-16T14:11:07.835Z"
+  },
   {
    "id": "gov-AK",
    "name": "Jonathan Kreiss-Tomkins",
