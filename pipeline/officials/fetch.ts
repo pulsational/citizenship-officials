@@ -23,21 +23,23 @@ export interface Fetched { url: string; file: string; fetchedAt: string; status:
 export class FetchBlocked extends Error {}
 
 /** 抓全部来源到 dir（覆盖写），返回每个文件的抓取记录；任何一个不是 200 就抛 FetchBlocked */
-export async function fetchAll(dir: string, log: (s: string) => void = console.log): Promise<Fetched[]> {
+export async function fetchAll(dir: string, log: (s: string) => void = console.log, retryMs = 5000): Promise<Fetched[]> {
   // optional：议长那四页，取不到就当这一处没说话，不拖住名单
   const jobs: { url: string; file: string; optional?: true }[] = [
     { url: 'https://clerk.house.gov/xml/lists/MemberData.xml', file: 'MemberData.xml' },
     { url: 'https://www.senate.gov/general/contact_information/senators_cfm.xml', file: 'senators_cfm.xml' },
+    ...SPEAKER_PAGES.map((p) => ({ url: p.url, file: p.file, optional: true as const })),
     ...STATE_SLUGS.map((s) => ({ url: `https://www.usa.gov/states/${s}`, file: `usagov/${s}.html` })),
     ...STATE_SLUGS.map((s) => ({ url: `https://www.nga.org/governors/${s}/`, file: `nga/${s}.html` })),
-    ...SPEAKER_PAGES.map((p) => ({ url: p.url, file: p.file, optional: true as const })),
   ];
   const out: Fetched[] = [];
   for (let i = 0; i < jobs.length; i++) {
     const j = jobs[i];
+    // 断线（连不上、中途断开）隔 5 秒再试一次；站点有回答就按回答办，被拒绝的不再试
+    const get = () => fetch(j.url, { headers: { 'user-agent': UA }, redirect: 'follow' });
     let r: Response;
-    try { r = await fetch(j.url, { headers: { 'user-agent': UA }, redirect: 'follow' }); }
-    catch (err) { if (!j.optional) throw err; log(`  ${j.url} 取不到，这一处不算`); continue; }
+    try { r = await get().catch(async (err) => { log(`  ${j.url} 断线：${err?.cause?.code ?? err}，再试一次`); await new Promise((res) => setTimeout(res, retryMs)); return get(); }); }
+    catch (err) { if (!j.optional) throw err; log(`  ${j.url} 取不到（${(err as any)?.cause?.code ?? err}），这一处不算`); continue; }
     const buf = Buffer.from(await r.arrayBuffer());
     if (r.status !== 200 && j.optional) { log(`  ${j.url} 返回 ${r.status}，这一处不算`); await new Promise((res) => setTimeout(res, 1000)); continue; }
     if (r.status !== 200) throw new FetchBlocked(`${j.url} 返回 ${r.status}，停手（不换头、不换站点重试）`);

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fetchAll } from '../pipeline/officials/fetch.ts';
 import { run } from '../pipeline/officials/run.ts';
 import { inOffice, parseCalendar, pickGovernor, pickSpeaker, readSpeaker, samePerson, unexpectedChanges } from '../pipeline/officials/transition.ts';
 import type { SpeakerSource } from '../pipeline/officials/transition.ts';
@@ -125,5 +126,13 @@ else {
     const dir = join(mkdtempSync(join(tmpdir(), 'out-')), 'o'), r = await run({ out: dir, src: pages({ speaker: old }), prev: FIRST, prevPhotos: new URL('../public', import.meta.url).pathname, now: new Date('2026-12-28T14:00:00Z'), log: () => {}, pins: [], wait429Ms: 0, photosFetch: (async () => new Response('no', { status: 403 })) as typeof fetch });
     assert.deepEqual(r.errors, []); assert.equal(r.attention!.length, 1); assert.match(r.attention![0], /照片这一步失败.*403/); assert.ok(JSON.parse(readFileSync(join(dir, 'photos-manifest.json'), 'utf8')).missing.length > 0);
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')).files.map((f: { path: string }) => f.path).slice(0, 3), ['officials.json', 'CHANGES.md', 'photos-manifest.json']);
+  });
+  test('抓取：断线再试一次；议长那几页被拒绝不拖住名单、也不再试；名单页被拒绝照旧整次停', async () => {
+    const real = globalThis.fetch, calls: string[] = []; const page = (deny: string) => (async (u: string) => { calls.push(u); if (u.includes('MemberData') && calls.filter((x) => x === u).length === 1) throw new TypeError('fetch failed'); return new Response('x', { status: u.includes(deny) ? 403 : 200 }); }) as unknown as typeof fetch;
+    const wait = globalThis.setTimeout; (globalThis as any).setTimeout = (f: () => void) => wait(f, 0);
+    try {
+      globalThis.fetch = page('speaker.gov/'); const got = await fetchAll(mkdtempSync(join(tmpdir(), 'f-')), () => {}); assert.equal(got.length, 105); assert.equal(calls.filter((u) => u.includes('MemberData')).length, 2); assert.equal(calls.filter((u) => u === 'https://www.speaker.gov/').length, 1);
+      calls.length = 0; globalThis.fetch = page('senators_cfm'); await assert.rejects(fetchAll(mkdtempSync(join(tmpdir(), 'f-')), () => {}), /403/); assert.equal(calls.length, 3);
+    } finally { globalThis.fetch = real; globalThis.setTimeout = wait; }
   });
 }
