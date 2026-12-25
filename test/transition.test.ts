@@ -135,4 +135,9 @@ else {
       calls.length = 0; globalThis.fetch = page('senators_cfm'); await assert.rejects(fetchAll(mkdtempSync(join(tmpdir(), 'f-')), () => {}), /403/); assert.equal(calls.length, 3);
     } finally { globalThis.fetch = real; globalThis.setTimeout = wait; }
   });
+  test('参议员去当州长、席位空着：这个州照实写一位，要人看，名单照常出', async () => {
+    const d = pages({ speaker: old }), f = join(d, 'senators_cfm.xml'); writeFileSync(f, readFileSync(f, 'utf8').replace(/<member>(?:(?!<\/member>)[\s\S])*<last_name>Klobuchar<[\s\S]*?<\/member>/, ''));
+    const r = await run({ out: join(mkdtempSync(join(tmpdir(), 'out-')), 'o'), src: d, prev: FIRST, now: new Date('2026-12-28T14:00:00Z'), log: () => {}, photos: false, pins: [] });
+    assert.deepEqual(r.errors, []); assert.deepEqual(r.data!.states.byState.MN.senators.map((p) => p.name), ['Tina Smith']); assert.match(r.attention!.join(), /MN 参议员现在只有 1 位/); assert.ok(parseOfficials(r.data));
+  });
 }
