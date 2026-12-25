@@ -4,6 +4,7 @@
 # 不用跨仓库的 token 或密钥。
 # 照片（任务 PH）：只给 app 没打包照片的人找（pipeline/officials/bundled-photo-ids.json 里 id 和名字都对得上的跳过；同一个 id 换了人照常找）；授权白名单、160 宽、< 15 KB、去元数据。
 # 上次发布的照片提交在 public/photos-manifest.json + public/photos/，用 --prev-photos public 沿用，只有新面孔才联网（理由见 photos-changed.ts）。
+# 某个州两处官方页对不上、议长还没确认：只冻那一处，名单照常发布，另开 issue「要人看：…」（规矩在 pipeline/officials/transition.ts，日历在 calendar.json）。
 # 失败（抓取被拦、校验不过、变动太多）→ 这次运行标红，不提交、不发布；另外开一个 issue 写明原因。
 # 运行记录（任务 OL1）：每跑一次往 runs/<UTC 年-月>.md 追加一行（时间、run 链接、没变化 / 名单变了 / 照片变了 / 失败），
 # 没变化的日子也提交，只提交这个文件。runs/ 不进网站，app 不看它。
@@ -13,6 +14,10 @@ name: officials-daily
 on:
   schedule:
     - cron: '0 14 * * *'
+    # 一月换届、各州就职：下午（美东 5 点）再跑一次；1 月 3、4 日国会开会、选议长，隔两小时一次
+    - cron: '0 22 * 1 *'
+    - cron: '0 18,20 3 1 *'
+    - cron: '0 0,2,4,18,20 4 1 *'
   workflow_dispatch:
     inputs:
       allow_big_change:
@@ -27,7 +32,7 @@ concurrency:
 jobs:
   officials:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     permissions:
       contents: write
       issues: write
@@ -80,6 +85,13 @@ jobs:
         run: |
           node pipeline/officials/run.ts --out out --prev public/officials.json --prev-photos public ${{ inputs.allow_big_change && '--allow-big-change' || '' }} 2>&1 | tee run.log
           exit ${PIPESTATUS[0]}
+      # 不拦名单、但要人看的事（某个州两处官方页对不上、议长还没确认……）：每件一个 issue，标题一样的开着就不再开；好了的自动关掉
+      - name: 要人看的开 issue
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node pipeline/officials/attention.ts out/attention.json "$RUN_URL"
       # 先查网站目录，再提交：照片或清单有问题（多文件、sha 对不上、打包过的 id）这次就整个停下，不提交也不发布
       - name: 准备网站目录（只放 officials.json、photos-manifest.json、photos/*.jpg）
         id: site

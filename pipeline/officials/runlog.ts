@@ -173,6 +173,7 @@ function main() {
   }
   // 手动 pin 的状态（run.ts 写在产物的 manifest.json 里）：在用 / 可删，接在结果后面；没有 manifest 或没有 pin 就不写
   if (mode === 'ok') result = [result, ...pinTags(readPins(join(opt('next')!, 'manifest.json')))].join(' · ');
+  if (mode === 'ok') { const f = join(opt('next')!, 'attention.json'), n = existsSync(f) ? (readJson(f) as string[]).length : 0; if (n) result = `${result} · ${n} 件要人看`; }
   // 任务 OF2：USCIS testupdates 那一步的结果（USCIS 没变 / USCIS 变了… / USCIS 检查失败：…）接在同一行后面
   const also = opt('also')?.trim();
   if (also) result = `${result} · ${also}`;

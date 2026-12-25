@@ -156,7 +156,9 @@ export interface PhotoStepResult { manifest: PhotosManifest; added: PhotoEntry[]
 export async function photoStep(o: { data: OfficialsData; prevDir: string | null; outDir: string; fetch?: typeof fetch; ffmpeg?: string; now?: Date; wait429Ms?: number; log?: (s: string) => void;
   /** 任务 PH：app 里已经打包了照片的人，id → 名字（bundled-photo-ids.json）。id 和名字都对得上的人不找、不沿用、不进 manifest，也不算「还缺」；
    *  同一个 id 换了人（名字不一样）照常找 */
-  bundled?: ReadonlyMap<string, string> }): Promise<PhotoStepResult> {
+  bundled?: ReadonlyMap<string, string>;
+  /** false = 不联网，只沿用上一版的，新面孔记成还缺 */
+  search?: boolean }): Promise<PhotoStepResult> {
   const f = o.fetch ?? fetch, log = o.log ?? console.log, now = (o.now ?? new Date()).toISOString();
   const all = peopleForNameAudio(o.data);
   const people = all.filter((p) => !(o.bundled && isBundled(o.bundled, p.id, p.name))).map((p) => ({ ...p, stateName: STATE_NAMES(o.data)[p.state] }));
@@ -175,7 +177,8 @@ export async function photoStep(o: { data: OfficialsData; prevDir: string | null
     } else todo.push(p);
   }
   log(`照片：沿用 ${entries.length}，要找 ${todo.length}`);
-  if (todo.length) {
+  if (o.search === false) for (const p of todo) missing.push({ id: p.id, name: p.name, why: '这次没找成，下次再找' });
+  else if (todo.length) {
     const files = await findCommonsFiles(f, todo, o.wait429Ms);
     const info = await commonsInfo(f, [...new Set(files.values())], o.wait429Ms);
     for (const p of todo) {

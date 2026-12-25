@@ -33,6 +33,12 @@ const go = (src: string, extra: Partial<Parameters<typeof run>[0]> = {}) => {
   return run({ out, src, prev: BUNDLED, now: NOW, log: quiet, photos: false, ...extra }).then((r) => ({ r, out }));
 };
 
+/** 这个州保留上一版、写进要人看的，别的照常出 */
+function held(r: Awaited<ReturnType<typeof run>>, state: string, name: string, why: RegExp) {
+  assert.deepEqual(r.errors, []); assert.equal(r.data!.states.byState[state].governor!.name, name);
+  assert.equal(r.attention!.filter((a) => a.startsWith(`${state} `)).length, 1, r.attention!.join('\n')); assert.match(r.attention!.find((a) => a.startsWith(`${state} `))!, why);
+}
+
 test('pin 1：usa.gov 写老州长、nga.org = pin、没过期 → 通过；名字和党派都从 pin 出；CHANGES.md 写明用了 pin', async () => {
   const { r, out } = await go(scenario('Jonathan Kreiss-Tomkins', 'Democratic'), { pins: [PIN] });
   assert.deepEqual(r.errors, []);
@@ -54,11 +60,9 @@ test('pin 2：usa.gov 追上来（两源都写 pin 的人）→ 通过，提示�
   assert.match(readFileSync(join(out, 'CHANGES.md'), 'utf8'), /AK 州长手动 pin.*可以删了/);
 });
 
-test('pin 3：过了 expires、两源还不一致 → 失败，不出产物', async () => {
-  const { r, out } = await go(scenario('Jonathan Kreiss-Tomkins', 'Democratic'), { pins: [PIN], now: new Date('2027-02-01T14:00:00Z') });
-  assert.equal(r.ok, false);
-  assert.ok(r.errors.some((e) => /AK 州长手动 pin 已过期（到期 2027-01-31/.test(e)), r.errors.join('\n'));
-  assert.equal(existsSync(out), false);
+test('pin 3：过了 expires、两源还不一致 → 不采用 pin，这个州保留上一版、要人看', async () => {
+  const { r } = await go(scenario('Jonathan Kreiss-Tomkins', 'Democratic'), { pins: [PIN], now: new Date('2027-02-01T14:00:00Z') });
+  held(r, 'AK', 'Mike Dunleavy', /到期 2027-01-31）已过期/);
 });
 
 test('pin 3b：到期当天还能用（expires 含当天）', async () => {
@@ -67,29 +71,22 @@ test('pin 3b：到期当天还能用（expires 含当天）', async () => {
   assert.ok(r.ok);
 });
 
-test('pin 4：nga.org 写的不是 pin 的人 → 照旧失败（原来的来源对不上 + pin 对不上），不采用 pin', async () => {
-  const { r, out } = await go(scenario('Someone Else', 'Democratic'), { pins: [PIN] });
-  assert.equal(r.ok, false);
-  assert.ok(r.errors.some((e) => /来源对不上：AK 州长 usa.gov 写 Mike Dunleavy，nga.org 写 Someone Else/.test(e)), r.errors.join('\n'));
-  assert.ok(r.errors.some((e) => /AK 州长手动 pin 写 Jonathan Kreiss-Tomkins，nga.org 写的是 Someone Else，pin 对不上/.test(e)));
-  assert.equal(existsSync(out), false);
+test('pin 4：nga.org 写的不是 pin 的人 → 不采用 pin，保留上一版', async () => {
+  const { r } = await go(scenario('Someone Else', 'Democratic'), { pins: [PIN] });
+  held(r, 'AK', 'Mike Dunleavy', /usa.gov 写 Mike Dunleavy，nga.org 写 Someone Else.*和 nga.org 对不上，不采用/);
 });
 
-test('pin 5：名字对得上、党派对不上（nga.org 写 Republican，pin 写 D）→ 失败，不采用 pin', async () => {
-  const { r, out } = await go(scenario('Jonathan Kreiss-Tomkins', 'Republican'), { pins: [PIN] });
-  assert.equal(r.ok, false);
-  assert.ok(r.errors.some((e) => /AK 州长手动 pin 党派写 D，nga.org 写 R，对不上/.test(e)), r.errors.join('\n'));
-  assert.equal(existsSync(out), false);
+test('pin 5：名字对得上、党派对不上 → 不采用 pin，保留上一版', async () => {
+  const { r } = await go(scenario('Jonathan Kreiss-Tomkins', 'Republican'), { pins: [PIN] });
+  held(r, 'AK', 'Mike Dunleavy', /和 nga.org 对不上，不采用/);
 });
 
-test('pin 6：只对写了 pin 的那个州有效——别的州（TX）两源冲突照旧失败', async () => {
+test('pin 6：只对写了 pin 的那个州有效——别的州（TX）两源冲突只冻 TX，AK 照样换', async () => {
   const d = scenario('Jonathan Kreiss-Tomkins', 'Democratic');
   const f = join(d, 'nga_governors_party.tsv');
   writeFileSync(f, readFileSync(f, 'utf8').replace(/^texas\t200\t.*$/m, 'texas\t200\tSomeone Else\tDemocratic\tx'));
   const { r } = await go(d, { pins: [PIN] });
-  assert.equal(r.ok, false);
-  assert.ok(r.errors.some((e) => /来源对不上：TX 州长/.test(e)), r.errors.join('\n'));
-  assert.ok(!r.errors.some((e) => /AK/.test(e)), r.errors.join('\n'));
+  held(r, 'TX', 'Greg Abbott', /nga.org 写 Someone Else/); assert.equal(r.data!.states.byState.AK.governor!.name, 'Jonathan Kreiss-Tomkins');
 });
 
 test('pin 7：文件里有别的州的 pin（排在前面）也不影响 AK 用自己那条', async () => {
@@ -99,10 +96,9 @@ test('pin 7：文件里有别的州的 pin（排在前面）也不影响 AK 用�
   assert.equal(r.data!.states.byState.AK.governor!.name, 'Jonathan Kreiss-Tomkins');
 });
 
-test('没有 pin：两源冲突照旧失败', async () => {
+test('没有 pin：两源冲突，保留上一版、要人看', async () => {
   const { r } = await go(scenario('Jonathan Kreiss-Tomkins', 'Democratic'), { pins: [] });
-  assert.equal(r.ok, false);
-  assert.ok(r.errors.some((e) => /来源对不上：AK 州长 usa.gov 写 Mike Dunleavy，nga.org 写 Jonathan Kreiss-Tomkins/.test(e)));
+  held(r, 'AK', 'Mike Dunleavy', /usa.gov 写 Mike Dunleavy，nga.org 写 Jonathan Kreiss-Tomkins/);
 });
 
 test('overrides 文件坏了（缺字段、日期格式、过期日早于核实日、州重复、不是数组）→ 整次失败，不出产物', async () => {

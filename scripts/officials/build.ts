@@ -7,6 +7,8 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pickGovernor, samePerson } from '../../pipeline/officials/transition.ts';
+import type { GovernorPick, TransitionCalendar } from '../../pipeline/officials/transition.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(ROOT, 'scripts', 'officials', 'src');
@@ -127,8 +129,11 @@ export function parseGovernor(html: string): { governor: string | null; officeCi
 }
 
 /** 手动 pin（pipeline/officials/overrides.json）：usa.gov 比 nga.org 慢的那几天，由人核实后写一条，带出处和过期日。
- *  只在「usa.gov 与 nga.org 不一致、且 nga.org 写的就是 pin 的这个人（党派也一致）、还没过期」时采用；其他情况照旧失败。 */
+ *  只在「usa.gov 与 nga.org 不一致、且 nga.org 写的就是 pin 的这个人（党派也一致）、还没过期」时采用；其他情况这个州保留上一版。 */
 export interface GovernorPin { state: string; office: 'governor'; name: string; party: 'D' | 'R' | 'I'; sources: string[]; verifiedAt: string; expires: string }
+
+/** 要人看、但不拦整份名单的事；state = 冻在上一版的州，null = 全国的事 */
+export interface Attention { state: string | null; text: string }
 
 /** 每个有 pin 的州这次的状态：in-use = 在用；removable = usa.gov 和 nga.org 已经一致，pin 可以删 */
 export interface PinStatus { state: string; status: 'in-use' | 'removable' }
@@ -157,9 +162,11 @@ export function parsePins(raw: unknown): GovernorPin[] {
 
 /** 从一份原始页面目录（src：senators_cfm.xml、MemberData.xml、usagov/<州>.html、nga_governors_party.tsv）生成官员数据。
  *  problems = 两个来源对不上、字段缺这一类要人看的；fetched = 按州数据的抓取日（YYYY-MM-DD）。pipeline/officials 也调它。 */
-export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { pins?: GovernorPin[]; today?: string } = {}): { data: OfficialsData; problems: string[]; notices: string[]; pinStatus: PinStatus[]; vacancies: Record<string, Vacancy[]> } {
+export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { pins?: GovernorPin[]; today?: string; now?: Date; prev?: OfficialsData | null; calendar?: TransitionCalendar } = {}): { data: OfficialsData; problems: string[]; notices: string[]; attention: Attention[]; pinStatus: PinStatus[]; vacancies: Record<string, Vacancy[]> } {
   const today = opt.today ?? new Date().toISOString().slice(0, 10);
+  const now = opt.now ?? new Date(`${today}T12:00:00Z`);
   const notices: string[] = [];
+  const attention: Attention[] = [];
   const pinStatus: PinStatus[] = [];
   const national: Record<string, string[]> = {};
   for (const k of ['civics_2025', 'civics_2008'])
@@ -173,35 +180,33 @@ export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { p
   const problems: string[] = [];
   for (const f of readdirSync(join(SRC, 'usagov')).sort()) {
     const code = SLUG_TO_CODE[f.replace(/\.html$/, '')];
+    if (!code) continue;
     const html = readFileSync(join(SRC, 'usagov', f), 'utf8');
     const { governor, officeCity } = parseGovernor(html);
     const name = f.replace(/\.html$/, '').split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
-    if (!governor) problems.push(`${code} 州长没解析出来`);
-    if (officeCity && officeCity !== CAPITALS[code]) problems.push(`${code} 首府表写 ${CAPITALS[code]}，usa.gov 州长办公室在 ${officeCity}（人工看）`);
-    if ((sen[code] ?? []).length !== 2) problems.push(`${code} 参议员 ${(sen[code] ?? []).length} 位`);
+    if (officeCity && officeCity !== CAPITALS[code]) attention.push({ state: code, text: `${code} 首府表写 ${CAPITALS[code]}，usa.gov 州长办公室在 ${officeCity}` });
+    // 参议员当了州长、辞职、去世，补上之前这个州只有一位：照实写一位（答他算对），开 issue；一位都没有、三位以上才算坏
+    const nSen = (sen[code] ?? []).length;
+    if (nSen === 1) attention.push({ state: code, text: `${code} 参议员现在只有 1 位：${sen[code][0].name}` });
+    else if (nSen !== 2) problems.push(`${code} 参议员 ${nSen} 位`);
     if (!(house[code] ?? []).length) problems.push(`${code} 没有众议员`);
-    // 州长名字两个来源对账：去掉中间名缩写以后 usa.gov 和 nga.org 要一致，不一致说明有一边过期了
-    const strip = (n: string) => n.replace(/\b[A-Z]\.\s*/g, '').replace(/\s+/g, ' ').trim();
-    let govName = governor, govPartyCode = govParty[code]?.party;
-    if (governor && govParty[code]) {
-      const pin = (opt.pins ?? []).find((p) => p.state === code);
-      const conflict = `${code} 州长 usa.gov 写 ${governor}，nga.org 写 ${govParty[code].name}`;
-      if (strip(governor) === strip(govParty[code].name)) {
-        if (pin) { notices.push(`${code} 州长手动 pin（${pin.name}，到期 ${pin.expires}）可以删了：usa.gov 和 nga.org 现在都写 ${governor}`); pinStatus.push({ state: code, status: 'removable' }); }
-      } else if (!pin) problems.push(conflict);
-      else if (strip(govParty[code].name) !== strip(pin.name)) problems.push(conflict, `${code} 州长手动 pin 写 ${pin.name}，nga.org 写的是 ${govParty[code].name}，pin 对不上（不采用）`);
-      else if (today > pin.expires) problems.push(conflict, `${code} 州长手动 pin 已过期（到期 ${pin.expires}，今天 ${today}），usa.gov 还没追上：人工看`);
-      else if (govParty[code].party !== pin.party) problems.push(conflict, `${code} 州长手动 pin 党派写 ${pin.party}，nga.org 写 ${govParty[code].party}，对不上（不采用）`);
-      else {
-        govName = pin.name; govPartyCode = pin.party; pinStatus.push({ state: code, status: 'in-use' });
-        notices.push(`${code} 州长用手动 pin：${pin.name}（${pin.party}），usa.gov 还写 ${governor}；核实 ${pin.verifiedAt}，到期 ${pin.expires}，出处 ${pin.sources.join(' ')}`);
-      }
+    // 州长名字两个来源对账（规矩在 pipeline/officials/transition.ts）：对不上只冻这一个州，保留上一版，别的州照常
+    const make = (name: string, party?: string): Person => { const g = name.split(' '); return { name, accepted: acceptedNames(g.slice(0, -1).join(' '), g[g.length - 1], name), party }; };
+    const nga = govParty[code] ?? null, pin = (opt.pins ?? []).find((p) => p.state === code);
+    let pick: GovernorPick;
+    if (pin && nga && governor && !samePerson(governor, nga.name) && samePerson(nga.name, pin.name) && nga.party === pin.party && today <= pin.expires) {
+      pick = { person: make(pin.name, pin.party) }; pinStatus.push({ state: code, status: 'in-use' });
+      notices.push(`${code} 州长用手动 pin：${pin.name}（${pin.party}），usa.gov 还写 ${governor}；核实 ${pin.verifiedAt}，到期 ${pin.expires}，出处 ${pin.sources.join(' ')}`);
+    } else {
+      pick = pickGovernor({ state: code, usa: governor, nga, prev: opt.prev?.states.byState[code]?.governor ?? null, entry: opt.calendar?.governors.find((g) => g.state === code), now, make });
+      if (pin && samePerson(governor, nga?.name)) { notices.push(`${code} 州长手动 pin（${pin.name}，到期 ${pin.expires}）可以删了：usa.gov 和 nga.org 现在都写 ${governor}`); pinStatus.push({ state: code, status: 'removable' }); }
+      else if (pin) pick.frozen = `${pick.frozen ?? `${code} 州长`}；手动 pin（${pin.name}，${pin.party}，到期 ${pin.expires}）${today > pin.expires ? '已过期' : '和 nga.org 对不上'}，不采用`;
     }
-    if (!govParty[code]) problems.push(`${code} nga.org 没有州长党派`);
-    const gParts = govName?.split(' ') ?? [];
+    if (pick.note) notices.push(pick.note);
+    if (pick.frozen) { if (pick.person) attention.push({ state: code, text: pick.frozen }); else problems.push(`${pick.frozen}，又没有上一版可用`); }
     states[code] = {
       name, senators: sen[code] ?? [],
-      governor: govName ? { name: govName, accepted: acceptedNames(gParts.slice(0, -1).join(' '), gParts[gParts.length - 1], govName), party: govPartyCode } : null,
+      governor: pick.person,
       capital: { name: CAPITALS[code], accepted: [CAPITALS[code]] },
       representatives: house[code] ?? [],
       ...(vacancies[code] ? { vacancies: vacancies[code] } : {}),
@@ -222,7 +227,7 @@ export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { p
     national: { asOf: `${yyyy}-${mm}-${dd}`, answers: national },
     states: { asOf: fetched, byState: states },
   };
-  return { data, problems, notices, pinStatus, vacancies };
+  return { data, problems, notices, attention, pinStatus, vacancies };
 }
 
 /** NGA 每州页面（nga.org/governors/<state>/）→ 姓名和党派原文；认不出返回 null */

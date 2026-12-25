@@ -1,11 +1,16 @@
 // 任务 CS：官员名单定时抓取——校验和变动对比（纯函数，测试直接喂坏数据）。
 // 规矩：校验不过就失败、不出产物；和上一版比变动太多就拦下等人看，换届那天可以手动放行。
 import type { OfficialsData, StateOfficials } from '../../src/officials/index.ts';
+import type { Attention } from '../../scripts/officials/build.ts';
+import { MAX_UNEXPECTED_FROZEN, unexpectedChanges } from './transition.ts';
+import type { TransitionCalendar } from './transition.ts';
 
 /** 定时程序产出的官员数据：在 app 用的格式上多三项（app 不读，多出来的字段 parseOfficials 不管） */
 export interface PipelineOfficials extends OfficialsData {
   dataVersion: number;
   generatedAt: string;
+  /** 众议院名单是第几届国会 */
+  congress?: number;
   fetched: { url: string; file: string; fetchedAt: string; status: number; bytes: number; sha256: string }[];
 }
 
@@ -46,7 +51,7 @@ export function diffOfficials(prev: OfficialsData, next: OfficialsData): Change[
   return out;
 }
 
-export interface ValidateOptions { expectedDistricts?: Set<string>; allowBigChange?: boolean; threshold?: number }
+export interface ValidateOptions { expectedDistricts?: Set<string>; allowBigChange?: boolean; threshold?: number; calendar?: TransitionCalendar; now?: Date; attention?: Attention[] }
 
 /** 校验：返回错误清单，空 = 通过。prev 是上一版产物（第一次跑没有）。 */
 export function validateOfficials(d: PipelineOfficials, prev: PipelineOfficials | OfficialsData | null, buildProblems: string[], opt: ValidateOptions = {}): { errors: string[]; changes: Change[] } {
@@ -59,7 +64,7 @@ export function validateOfficials(d: PipelineOfficials, prev: PipelineOfficials 
   let nSen = 0, nGov = 0, nRep = 0, nVac = 0;
   const districts = new Set<string>();
   for (const [st, s] of Object.entries(by) as [string, StateOfficials][]) {
-    if (s.senators.length !== 2) e.push(`${st} 参议员 ${s.senators.length} 位（应为 2）`);
+    if (s.senators.length !== 2 && s.senators.length !== 1) e.push(`${st} 参议员 ${s.senators.length} 位（应为 2）`);
     for (const p of s.senators) {
       nSen++;
       if (!p.name || !p.accepted?.length || !p.party || !p.bioguideId) e.push(`${st} 参议员缺字段：${JSON.stringify(p).slice(0, 80)}`);
@@ -81,7 +86,7 @@ export function validateOfficials(d: PipelineOfficials, prev: PipelineOfficials 
     }
     if (!seen.size) e.push(`${st} 一个众议院席位都没有`);
   }
-  if (nSen !== 100) e.push(`参议员一共 ${nSen} 位（应为 100）`);
+  if (nSen < 95 || nSen > 100) e.push(`参议员一共 ${nSen} 位（应为 100，最多容 5 个空缺）`);
   if (nGov !== 50) e.push(`州长一共 ${nGov} 位（应为 50）`);
   if (nRep + nVac !== 435) e.push(`众议院 ${nRep} 位现任 + ${nVac} 个空缺 = ${nRep + nVac}（应为 435）`);
   if (opt.expectedDistricts) {
@@ -95,8 +100,11 @@ export function validateOfficials(d: PipelineOfficials, prev: PipelineOfficials 
   if (prevVersion != null && d.dataVersion < prevVersion) e.push(`dataVersion ${d.dataVersion} 比上一版 ${prevVersion} 旧`);
   const changes = prev ? diffOfficials(prev, d) : [];
   const limit = opt.threshold ?? BIG_CHANGE_THRESHOLD;
-  if (changes.length > limit && !opt.allowBigChange)
-    e.push(`和上一版比变了 ${changes.length} 个席位（超过 ${limit}），先拦下等人看；确认是换届就加 --allow-big-change 重跑`);
+  const odd = opt.calendar && opt.now ? unexpectedChanges(changes, { cal: opt.calendar, now: opt.now, prevCongress: (prev as PipelineOfficials | null)?.congress ?? opt.calendar.congress.number - 1, congress: d.congress ?? 0 }) : changes;
+  if (odd.length > limit && !opt.allowBigChange)
+    e.push(`和上一版比变了 ${odd.length} 个席位（超过 ${limit}${odd.length < changes.length ? `，换届该有的 ${changes.length - odd.length} 个不算` : ''}），先拦下等人看；确认没错就加 --allow-big-change 重跑`);
+  const frozen = new Set((opt.attention ?? []).filter((a) => a.state && !opt.calendar?.governors.some((g) => g.state === a.state)).map((a) => a.state));
+  if (frozen.size > MAX_UNEXPECTED_FROZEN) e.push(`${frozen.size} 个州同时对不上（${[...frozen].join(', ')}），不像换届，像来源坏了`);
   return { errors: e, changes };
 }
 

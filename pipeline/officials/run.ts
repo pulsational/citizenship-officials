@@ -29,6 +29,8 @@ import { changesMarkdown, validateOfficials } from './validate.ts';
 import { photoStep, photosMarkdown } from './photos.ts';
 import { BUNDLED_IDS_FILE, loadBundledIds } from './bundled-ids.ts';
 import type { PipelineOfficials } from './validate.ts';
+import { congressOf, keepHouse, majorityOf, parseCalendar, pickSpeaker, readSpeakers, SPEAKER_QUESTIONS } from './transition.ts';
+import type { TransitionCalendar } from './transition.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
@@ -38,7 +40,12 @@ export function contentHash(d: { national: unknown; states: { byState: unknown }
   return sha(JSON.stringify({ national: d.national, byState: d.states.byState }));
 }
 
+/** 换届日历：谁哪天就任，带出处 */
+export const CALENDAR_FILE = join(ROOT, 'pipeline', 'officials', 'calendar.json');
+
 export interface RunOptions {
+  /** 测试用；不给就读 calendar.json */
+  calendar?: TransitionCalendar;
   out: string; src?: string; prev?: string; allowBigChange?: boolean; now?: Date; log?: (s: string) => void;
   /** 照片：photos=false 跳过；prevPhotos 默认 assets/officials；photosFetch / wait429Ms 给测试换成假的 */
   photos?: boolean; prevPhotos?: string; photosFetch?: typeof fetch; wait429Ms?: number;
@@ -50,10 +57,12 @@ export interface RunOptions {
 
 export const OVERRIDES_FILE = join(ROOT, 'pipeline', 'officials', 'overrides.json');
 
-export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[]; data?: PipelineOfficials; notices?: string[] }> {
+export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[]; data?: PipelineOfficials; notices?: string[]; attention?: string[] }> {
   const log = o.log ?? console.log;
   // 0. 手动 pin（先读，写坏了就不用抓了）
-  let pins: GovernorPin[];
+  let pins: GovernorPin[], calendar: TransitionCalendar;
+  try { calendar = o.calendar ?? parseCalendar(JSON.parse(readFileSync(CALENDAR_FILE, 'utf8'))); }
+  catch (err) { const msg = `calendar.json 读不了：${err instanceof Error ? err.message : err}`; log(msg); return { ok: false, errors: [msg] }; }
   try {
     const file = o.overridesFile ?? OVERRIDES_FILE;
     pins = o.pins ?? (existsSync(file) ? parsePins(JSON.parse(readFileSync(file, 'utf8'))) : []);
@@ -82,19 +91,39 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   }
   const bank = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'bank.json'), 'utf8'));
   const fetchedDate = (fetched.map((f) => f.fetchedAt).sort().pop() ?? (o.now ?? new Date()).toISOString()).slice(0, 10);
-  const { data, problems, notices, pinStatus } = buildOfficials(src, bank, fetchedDate, { pins, today: (o.now ?? new Date()).toISOString().slice(0, 10) });
-  for (const n of notices) log(`注意：${n}`);
-  // 3. 版本：和上一版比内容变了才 +1
   const prevPath = o.prev ?? join(ROOT, 'public', 'officials.json');
   const prevRaw = existsSync(prevPath) ? JSON.parse(readFileSync(prevPath, 'utf8')) : null;
   const prev = prevRaw && parseOfficials(prevRaw) ? prevRaw : null;
   const prevVersion: number = prev?.dataVersion ?? 0;
+  const now = o.now ?? new Date();
+  const { data, problems, notices, attention, pinStatus } = buildOfficials(src, bank, fetchedDate, { pins, today: now.toISOString().slice(0, 10), now, prev, calendar });
+  // 2b. 新一届众议院：没开始不提前换；开始了名单还没更新，开 issue
+  const xml = readFileSync(join(src, 'MemberData.xml'), 'utf8'), started = now.getTime() >= Date.parse(calendar.congress.starts);
+  const prevCongress: number = prev?.congress ?? calendar.congress.number - 1;
+  let congress = congressOf(xml) ?? prevCongress;
+  const members = Object.values(data.states.byState).flatMap((s) => s.representatives);
+  if (!started && congress >= calendar.congress.number && prev) {
+    keepHouse(data.states.byState, prev); congress = prevCongress;
+    notices.push(`书记官处已经是第 ${calendar.congress.number} 届名单，${calendar.congress.starts} 才开始，先用上一版`);
+  } else if (started && congress < calendar.congress.number) attention.push({ state: null, text: `第 ${calendar.congress.number} 届国会已经开始，书记官处的众议员名单还是第 ${congress} 届` });
+  // 2c. 议长
+  const [first, second] = SPEAKER_QUESTIONS;
+  const speaker = pickSpeaker({ said: readSpeakers(src), before: prev ? prev.national.answers[first] ?? null : null, bank: data.national.answers[first], prevCongress, congress, majority: majorityOf(xml), members, cal: calendar, now });
+  if (speaker.note) notices.push(speaker.note);
+  if (speaker.attention) attention.push({ state: null, text: speaker.attention });
+  for (const id of [first, second]) { if (speaker.answers) data.national.answers[id] = speaker.answers; else delete data.national.answers[id]; }
+  // 全国类的日期只往前走：app 不收日期变旧的名单。议长变了，日期写今天
+  const changed = prev && JSON.stringify(prev.national.answers[first] ?? null) !== JSON.stringify(speaker.answers);
+  data.national.asOf = [data.national.asOf, prev?.national.asOf ?? '', ...(changed ? [now.toISOString().slice(0, 10)] : [])].sort().pop()!;
+  for (const n of notices) log(`注意：${n}`);
+  for (const a of attention) log(`要人看：${a.text}`);
+  // 3. 版本：和上一版比内容变了才 +1
   const same = prev && contentHash(prev) === contentHash(data);
   // generatedAt 取生成这一刻（抓取之后），不是程序启动的时间
-  const next: PipelineOfficials = { ...data, dataVersion: same ? Math.max(prevVersion, 1) : prevVersion + 1, generatedAt: (o.now ?? new Date()).toISOString(), fetched };
+  const next: PipelineOfficials = { ...data, dataVersion: same ? Math.max(prevVersion, 1) : prevVersion + 1, generatedAt: (o.now ?? new Date()).toISOString(), congress, fetched };
   // 4. 校验（选区表 = 打包的 ZIP 表里的 435 个选区）
   const zips = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'zctaDistricts.json'), 'utf8'));
-  const { errors, changes } = validateOfficials(next, prev, problems, { expectedDistricts: new Set(Object.keys(zips.districts)), allowBigChange: o.allowBigChange });
+  const { errors, changes } = validateOfficials(next, prev, problems, { expectedDistricts: new Set(Object.keys(zips.districts)), allowBigChange: o.allowBigChange, calendar, now, attention });
   if (parseOfficials(next) === null) errors.push('app 端的 parseOfficials 不认这份数据');
   if (errors.length) {
     log(`校验没过，${errors.length} 条，不出产物：\n  ${errors.join('\n  ')}`);
@@ -117,21 +146,26 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
       photoMd = photosMarkdown(r);
       outFiles.push('photos-manifest.json', ...r.manifest.entries.map((e) => e.file));
     } catch (err) {
-      rmSync(tmp, { recursive: true, force: true });
-      const msg = `照片这一步失败：${err instanceof Error ? err.message : err}`;
-      log(msg);
-      return { ok: false, errors: [msg] };
+      // 换届那天新面孔上百，照片站拦一下就把名单也拖住不行：照片用上一版的，名单照常出，开 issue，明天再找
+      const msg = `照片这一步失败，先用上一版的照片：${err instanceof Error ? err.message : err}`;
+      log(`要人看：${msg}`);
+      attention.push({ state: null, text: msg });
+      rmSync(join(tmp, 'photos'), { recursive: true, force: true });
+      const r = await photoStep({ data: next, prevDir: existsSync(o.prevPhotos ?? '') ? o.prevPhotos! : null, outDir: tmp, now: o.now, log, bundled: o.bundledPhotos, search: false });
+      photoMd = photosMarkdown(r);
+      outFiles.push('photos-manifest.json', ...r.manifest.entries.map((e) => e.file));
     }
   }
   writeFileSync(join(tmp, 'officials.json'), offJson);
   writeFileSync(join(tmp, 'CHANGES.md'), changesMd + photoMd);
+  writeFileSync(join(tmp, 'attention.json'), JSON.stringify(attention.map((a) => a.text), null, 1) + '\n');
   const files = outFiles.map((f) => { const b = readFileSync(join(tmp, f)); return { path: f, sha256: sha(b), bytes: b.length }; });
-  writeFileSync(join(tmp, 'manifest.json'), JSON.stringify({ dataVersion: next.dataVersion, generatedAt: next.generatedAt, contentHash: contentHash(next), files, pins: pinStatus }, null, 1) + '\n');
+  writeFileSync(join(tmp, 'manifest.json'), JSON.stringify({ dataVersion: next.dataVersion, generatedAt: next.generatedAt, contentHash: contentHash(next), files, pins: pinStatus, attention: attention.length }, null, 1) + '\n');
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(dirname(outDir), { recursive: true });
   renameSync(tmp, outDir);
-  log(`通过：dataVersion ${next.dataVersion}，${changes.length} 处变动；产物在 ${outDir}（${readdirSync(outDir).join('、')}）`);
-  return { ok: true, errors: [], data: next, notices };
+  log(`通过：dataVersion ${next.dataVersion}，${changes.length} 处变动，${attention.length} 件要人看；产物在 ${outDir}（${readdirSync(outDir).join('、')}）`);
+  return { ok: true, errors: [], data: next, notices, attention: attention.map((a) => a.text) };
 }
 
 async function main() {

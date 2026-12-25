@@ -1,0 +1,188 @@
+{
+ "congress": {
+  "number": 120,
+  "starts": "2027-01-03T17:00:00Z"
+ },
+ "governors": [
+  {
+   "state": "AL",
+   "name": "Tommy Tuberville",
+   "party": "R",
+   "takesOffice": "2027-01-18",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "CA",
+   "name": "Xavier Becerra",
+   "party": "D",
+   "takesOffice": "2027-01-04",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "CO",
+   "name": "Phil Weiser",
+   "party": "D",
+   "takesOffice": "2027-01-12",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "FL",
+   "name": "Byron Donalds",
+   "party": "R",
+   "takesOffice": "2027-01-05",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "GA",
+   "name": "Keisha Lance Bottoms",
+   "party": "D",
+   "takesOffice": "2027-01-12",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "IA",
+   "name": "Rob Sand",
+   "party": "D",
+   "takesOffice": "2027-01-12",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "KS",
+   "name": "Cindy Holscher",
+   "party": "D",
+   "takesOffice": "2027-01-11",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "ME",
+   "name": "Hannah Pingree",
+   "party": "D",
+   "takesOffice": "2027-01-06",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "MI",
+   "name": "Jocelyn Benson",
+   "party": "D",
+   "takesOffice": "2027-01-01",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "MN",
+   "name": "Amy Klobuchar",
+   "party": "D",
+   "takesOffice": "2027-01-04",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "NV",
+   "name": "Aaron Ford",
+   "party": "D",
+   "takesOffice": "2027-01-04",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "NM",
+   "name": "Deb Haaland",
+   "party": "D",
+   "takesOffice": "2027-01-01",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "OH",
+   "name": "Amy Acton",
+   "party": "D",
+   "takesOffice": "2027-01-11",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "OK",
+   "name": "Mike Mazzei",
+   "party": "R",
+   "takesOffice": "2027-01-11",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "RI",
+   "name": "Helena Foulkes",
+   "party": "D",
+   "takesOffice": "2027-01-05",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "SC",
+   "name": "Alan Wilson",
+   "party": "R",
+   "takesOffice": "2027-01-13",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "TN",
+   "name": "Marsha Blackburn",
+   "party": "R",
+   "takesOffice": "2027-01-16",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "TX",
+   "name": "Gina Hinojosa",
+   "party": "D",
+   "takesOffice": "2027-01-19",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "WI",
+   "name": "David Crowley",
+   "party": "D",
+   "takesOffice": "2027-01-04",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  },
+  {
+   "state": "WY",
+   "name": "Eric Barlow",
+   "party": "R",
+   "takesOffice": "2027-01-04",
+   "sources": [
+    "https://2026governortracker.bhfs.com/"
+   ]
+  }
+ ]
+}

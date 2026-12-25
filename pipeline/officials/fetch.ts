@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseNgaGovernorPage } from '../../scripts/officials/build.ts';
+import { SPEAKER_PAGES } from './transition.ts';
 
 export const UA = 'citizenship-officials/1.0';
 export const STATE_SLUGS = ['alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware', 'florida', 'georgia',
@@ -23,17 +24,22 @@ export class FetchBlocked extends Error {}
 
 /** 抓全部来源到 dir（覆盖写），返回每个文件的抓取记录；任何一个不是 200 就抛 FetchBlocked */
 export async function fetchAll(dir: string, log: (s: string) => void = console.log): Promise<Fetched[]> {
-  const jobs: { url: string; file: string }[] = [
+  // optional：议长那四页，取不到就当这一处没说话，不拖住名单
+  const jobs: { url: string; file: string; optional?: true }[] = [
     { url: 'https://clerk.house.gov/xml/lists/MemberData.xml', file: 'MemberData.xml' },
     { url: 'https://www.senate.gov/general/contact_information/senators_cfm.xml', file: 'senators_cfm.xml' },
     ...STATE_SLUGS.map((s) => ({ url: `https://www.usa.gov/states/${s}`, file: `usagov/${s}.html` })),
     ...STATE_SLUGS.map((s) => ({ url: `https://www.nga.org/governors/${s}/`, file: `nga/${s}.html` })),
+    ...SPEAKER_PAGES.map((p) => ({ url: p.url, file: p.file, optional: true as const })),
   ];
   const out: Fetched[] = [];
   for (let i = 0; i < jobs.length; i++) {
     const j = jobs[i];
-    const r = await fetch(j.url, { headers: { 'user-agent': UA }, redirect: 'follow' });
+    let r: Response;
+    try { r = await fetch(j.url, { headers: { 'user-agent': UA }, redirect: 'follow' }); }
+    catch (err) { if (!j.optional) throw err; log(`  ${j.url} 取不到，这一处不算`); continue; }
     const buf = Buffer.from(await r.arrayBuffer());
+    if (r.status !== 200 && j.optional) { log(`  ${j.url} 返回 ${r.status}，这一处不算`); await new Promise((res) => setTimeout(res, 1000)); continue; }
     if (r.status !== 200) throw new FetchBlocked(`${j.url} 返回 ${r.status}，停手（不换头、不换站点重试）`);
     mkdirSync(dirname(join(dir, j.file)), { recursive: true });
     writeFileSync(join(dir, j.file), buf);
@@ -45,12 +51,11 @@ export async function fetchAll(dir: string, log: (s: string) => void = console.l
   return out;
 }
 
-/** nga/<州>.html → build.ts 认的 nga_governors_party.tsv；哪一页认不出就抛异常（宁可失败，不悄悄缺一个州长的党派） */
+/** nga/<州>.html → build.ts 认的 nga_governors_party.tsv；哪一页认不出就不写那一行：那个州由 transition.ts 保留上一版并开 issue */
 export function ngaTsv(pages: { slug: string; html: string }[]): string {
-  const rows = pages.map(({ slug, html }) => {
+  const rows = pages.flatMap(({ slug, html }) => {
     const g = parseNgaGovernorPage(html);
-    if (!g) throw new Error(`nga.org ${slug} 页面认不出州长和党派（页面改版了？）`);
-    return [slug, 200, g.name, g.party, g.line].join('\t');
+    return g ? [[slug, 200, g.name, g.party, g.line].join('\t')] : [];
   });
   return `# 由 pipeline/officials 从 nga/<州>.html 生成\n${rows.join('\n')}\n`;
 }

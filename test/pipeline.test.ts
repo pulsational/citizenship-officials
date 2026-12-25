@@ -61,10 +61,13 @@ test('坏数据：一个众议院席位既没人也没记空缺（435 对不上�
   await mustFail(d, /应为 435/);
 });
 
-test('坏数据：两个来源的州长对不上（nga.org 换了人、usa.gov 没换）→ 失败', async () => {
-  const d = srcCopy(); const f = join(d, 'nga_governors_party.tsv');
-  writeFileSync(f, readFileSync(f, 'utf8').replace('california\t200\tGavin Newsom', 'california\t200\tSomeone Else'));
-  await mustFail(d, /来源对不上：CA 州长/);
+test('两个来源的州长对不上：只冻这一个州；同时六个州对不上 = 来源坏了，整次停', async () => {
+  const d = srcCopy(), f = join(d, 'nga_governors_party.tsv'), was = readFileSync(f, 'utf8');
+  writeFileSync(f, was.replace('hawaii\t200\tJosh Green', 'hawaii\t200\tSomeone Else'));
+  const r = await run({ out: join(tmp('out-'), 'o'), src: d, prev: BUNDLED, now, log: quiet, photos: false });
+  assert.deepEqual(r.errors, []); assert.equal(r.data!.states.byState.HI.governor!.name, 'Josh Green'); assert.equal(r.attention!.length, 1);
+  writeFileSync(f, was.replace(/^(hawaii|idaho|illinois|indiana|utah|vermont)\t200\t[^\t]+/gm, '$1\t200\tSomeone Else'));
+  await mustFail(d, /6 个州同时对不上（HI, ID, IL, IN, UT, VT）/);
 });
 
 test('坏数据：版本比上一版旧 → 失败', () => {

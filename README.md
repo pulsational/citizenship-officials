@@ -19,7 +19,8 @@ All of these are public official pages. They are fetched one at a time, one seco
 | Senators, party, bioguideId | https://www.senate.gov/general/contact_information/senators_cfm.xml |
 | Governor name, governor's office city (checked against the capital) | https://www.usa.gov/states/&lt;state&gt; (50 pages) |
 | Governor party, cross-check of governor name | https://www.nga.org/governors/&lt;state&gt;/ (50 pages) |
-| National officeholders (President, Speaker …) | `src/data/bank.json`, the `current_answers` from the USCIS civics test updates page (not fetched) |
+| Speaker of the House | https://clerk.house.gov/, https://www.house.gov/leadership, https://www.speaker.gov/, https://www.uscis.gov/citizenship/testupdates |
+| Other national officeholders (President …) | `src/data/bank.json`, the `current_answers` from the USCIS civics test updates page (not fetched) |
 
 The USCIS civics test updates page itself is **watched, not used**: see [USCIS test updates watch](#uscis-test-updates-watch).
 
@@ -28,19 +29,34 @@ The USCIS civics test updates page itself is **watched, not used**: see [USCIS t
 - Exactly 50 states, 2 senators each, 50 governors, a capital for every state.
 - House: members plus vacancies equal 435, and the seats are exactly the 435 districts in `src/data/zctaDistricts.json`.
 - Required fields are present: name, accepted answers, party, and bioguideId for members of Congress.
-- The two sources must agree: usa.gov and nga.org name the same governor, and the governor's office city matches the capital.
-- Exception: a person can write a governor pin in `pipeline/officials/overrides.json` (see below). It is only used when usa.gov and nga.org disagree, nga.org names exactly the pinned person with the pinned party, and the pin has not expired. Any other mismatch still fails the run.
+- Governors: usa.gov and nga.org must name the same person. If they do not, only that state keeps its previous governor, an issue is opened, and everything else is published. More than 5 such states outside the calendar at once stops the run: then a source is broken.
+- Exception: a person can write a governor pin in `pipeline/officials/overrides.json` (see below). It is only used when usa.gov and nga.org disagree, nga.org names exactly the pinned person with the pinned party, and the pin has not expired. Any other mismatch keeps that state's previous governor.
 - `dataVersion` never goes backwards. It increases by 1 only when people or parties change.
-- If more than 20 seats change at once, the run stops for a human to check. On the day a new Congress starts, run it manually with `allow_big_change`.
+- If more than 20 seats change at once, the run stops for a human to check. Changes that a transition is expected to bring do not count (see below); `allow_big_change` is still there for the rest.
 - Finally, the app's own `parseOfficials` (`src/officials/index.ts`) must accept the file.
+
+## Transitions (`pipeline/officials/transition.ts`, `pipeline/officials/calendar.json`)
+
+`calendar.json` lists when the next Congress starts and which governor takes office on which day, with sources. It never puts a name in the list by itself.
+
+- **Nobody is changed early.** If an official page names the new person before the day, the old one stays. A governor's day counts from 21:00 UTC, the new Congress from noon Eastern.
+- **Governors:** from that moment on, one of the two official pages naming the person in the calendar is enough.
+- **House:** a member list of the next Congress that shows up early is not used. Once the Congress has started, any number of changed House seats is fine.
+- **Speaker:** read from clerk.house.gov, house.gov/leadership, speaker.gov and the USCIS test updates page. A new Speaker needs two of the four, a seat in the new House and the majority party. From the start of the new Congress until then, the two Speaker questions are left out of `officials.json`; the app then shows the official text that points to uscis.gov/citizenship/testupdates.
+- One senator instead of two (a seat waiting for an appointment) is published as it is and reported.
+- If the photo step is blocked, the list is published with the previous photos.
+- Everything a person should look at is written to `attention.json`; the workflow opens one issue for each (`要人看：…`) and closes it when it is gone.
+- In January the job also runs at 22:00 UTC, and every two hours or so on January 3 and 4.
+
+`node test/transition.test.ts --show` prints a rehearsal from December 31 to January 5.
 
 ## Governor pins (`pipeline/officials/overrides.json`)
 
-usa.gov can lag nga.org by days or weeks after an inauguration, and until they agree the whole run fails. After a person has checked a governor against an official state source, they can add a pin: state, office (`governor`), name, party (D / R / I), source URLs (https), `verifiedAt` and `expires` (YYYY-MM-DD, expires must be later). The pin supplies the name and party in `officials.json` and is listed in `CHANGES.md` under "手动 pin".
+usa.gov can lag nga.org by days or weeks after an inauguration, and until they agree the state keeps its previous governor. After a person has checked a governor against an official state source, they can add a pin: state, office (`governor`), name, party (D / R / I), source URLs (https), `verifiedAt` and `expires` (YYYY-MM-DD, expires must be later). The pin supplies the name and party in `officials.json` and is listed in `CHANGES.md` under "手动 pin".
 
 - Used only when usa.gov and nga.org disagree, nga.org's name equals the pin's name, nga.org's party equals the pin's party, and today is not after `expires`.
 - usa.gov and nga.org agree again: the run passes and logs a notice that the pin can be deleted.
-- Expired and still needed, or nga.org does not match the pin: the run fails as before.
+- Expired and still needed, or nga.org does not match the pin: that state keeps its previous governor and an issue is opened.
 - The state of each pin (`in-use` or `removable`) is written to `manifest.json` and shown on the line in `runs/`, for example `没变化 · pin AK 在用`, so nobody has to open the job log.
 - A malformed file fails the whole run. A missing file means no pins.
 
