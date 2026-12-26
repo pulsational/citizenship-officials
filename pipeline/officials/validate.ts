@@ -11,11 +11,15 @@ export interface PipelineOfficials extends OfficialsData {
   generatedAt: string;
   /** 众议院名单是第几届国会 */
   congress?: number;
+  /** 书记官处还没填名字的席位（「CA-12」）：不算空缺，名单里没有人 */
+  unfilled?: string[];
   fetched: { url: string; file: string; fetchedAt: string; status: number; bytes: number; sha256: string }[];
 }
 
 export const STATES = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
 export const BIG_CHANGE_THRESHOLD = 20;
+/** 没填名字的席位超过这么多 = 名单大半是空的，像来源坏了 */
+export const MAX_UNFILLED = 150;
 
 export interface Change { kind: 'representative' | 'senator' | 'governor'; seat: string; before: string | null; after: string | null }
 
@@ -63,6 +67,9 @@ export function validateOfficials(d: PipelineOfficials, prev: PipelineOfficials 
   if (extra.length) e.push(`多出不认识的州：${extra.join(', ')}`);
   let nSen = 0, nGov = 0, nRep = 0, nVac = 0;
   const districts = new Set<string>();
+  const unfilled = (d.unfilled ?? []).map((u) => { const [st, n] = u.split('-'); return { st, district: n === 'AL' ? 'At Large' : n }; });
+  for (const u of unfilled) districts.add(`${u.st}:${u.district}`);
+  if (unfilled.length > MAX_UNFILLED) e.push(`${unfilled.length} 个众议院席位没填名字（超过 ${MAX_UNFILLED}），像来源坏了`);
   for (const [st, s] of Object.entries(by) as [string, StateOfficials][]) {
     if (s.senators.length !== 2 && s.senators.length !== 1) e.push(`${st} 参议员 ${s.senators.length} 位（应为 2）`);
     for (const p of s.senators) {
@@ -84,11 +91,12 @@ export function validateOfficials(d: PipelineOfficials, prev: PipelineOfficials 
       if (seen.has(v.district)) e.push(`${st}-${v.district} 既有众议员又记了空缺`);
       seen.add(v.district); districts.add(`${st}:${v.district}`);
     }
-    if (!seen.size) e.push(`${st} 一个众议院席位都没有`);
+    if (!seen.size && !unfilled.some((u) => u.st === st)) e.push(`${st} 一个众议院席位都没有`);
   }
   if (nSen < 95 || nSen > 100) e.push(`参议员一共 ${nSen} 位（应为 100，最多容 5 个空缺）`);
   if (nGov !== 50) e.push(`州长一共 ${nGov} 位（应为 50）`);
-  if (nRep + nVac !== 435) e.push(`众议院 ${nRep} 位现任 + ${nVac} 个空缺 = ${nRep + nVac}（应为 435）`);
+  const nAll = nRep + nVac + unfilled.length;
+  if (nAll !== 435) e.push(`众议院 ${nRep} 位现任 + ${nVac} 个空缺 + ${unfilled.length} 个没填 = ${nAll}（应为 435）`);
   if (opt.expectedDistricts) {
     const lack = [...opt.expectedDistricts].filter((k) => !districts.has(k));
     const more = [...districts].filter((k) => !opt.expectedDistricts!.has(k));
@@ -120,6 +128,7 @@ export function changesMarkdown(changes: Change[], prevLabel: string, next: Pipe
       if (c.before === VACANT) lines.push(`- ${seat}：空缺补上了，现在是 ${c.after}`);
       else if (c.after === VACANT) lines.push(`- ${seat}：${c.before} 离任，现在空缺`);
       else if (!c.before) lines.push(`- ${seat}（新出现的${kindZh[c.kind]}席位）：${c.after}`);
+      else if (!c.after && next.unfilled?.includes(c.seat)) lines.push(`- ${seat}：原来是 ${c.before}；新一届的议员书记官处还没填`);
       else if (!c.after) lines.push(`- ${seat}（这个${kindZh[c.kind]}席位没了）：原来是 ${c.before}`);
       else lines.push(`- ${seat}：${c.before} → ${c.after}`);
     }

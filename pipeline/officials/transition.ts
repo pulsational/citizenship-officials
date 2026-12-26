@@ -11,6 +11,8 @@ import type { OfficialsData, Person, Rep, StateOfficials, Vacancy } from '../../
 export const SPEAKER_QUESTIONS = ['2025-30', '2008-47'] as const;
 /** 新国会开始以后，这些天里参议员换人算换届 */
 export const SENATE_WINDOW_DAYS = 14;
+/** 新国会开始前，参议员一次换到这么多位 = 名单提早换了 */
+export const EARLY_SENATORS = 3;
 /** 日历以外的州，一次最多冻这么多；再多就是来源坏了，整次停下 */
 export const MAX_UNEXPECTED_FROZEN = 5;
 const DAY = 86_400_000;

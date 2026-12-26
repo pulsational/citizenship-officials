@@ -11,7 +11,7 @@ Nothing else is on the site. A citizenship-test study app reads them at startup.
 
 ## Sources
 
-All of these are public official pages. They are fetched one at a time, one second apart, with the fixed User-Agent `citizenship-officials/1.0`. Any 403, 429 or other non-200 response fails the whole run. There are no retries with different headers and no fallback to another site.
+All of these are public official pages. They are fetched one at a time, one second apart, with the fixed User-Agent `citizenship-officials/1.0`. There are no retries with different headers and no fallback to another site. Each page has 60 seconds. If the House clerk or senate.gov page can't be read, the whole run fails. If one of the 100 state pages (usa.gov, nga.org) can't be read, only that state keeps its previous governor and an issue is opened; after a 403 or 429, or three failures in a row, that site is not asked again in the run.
 
 | Data | Source |
 |---|---|
@@ -27,7 +27,9 @@ The USCIS civics test updates page itself is **watched, not used**: see [USCIS t
 ## Validation (any failure stops the run, so nothing is committed or published)
 
 - Exactly 50 states, 2 senators each, 50 governors, a capital for every state.
-- House: members plus vacancies equal 435, and the seats are exactly the 435 districts in `src/data/zctaDistricts.json`.
+- House: a seat the clerk lists with no name and no vacancy footnote is neither a member nor a vacancy: nobody is written for it, `unfilled` names it and an issue is opened. More than 150 such seats stops the run.
+- Before the new Congress starts, 3 or more new senators at once means the senate.gov list changed early: the previous senators are kept.
+- House: members plus vacancies plus unfilled equal 435, and the seats are exactly the 435 districts in `src/data/zctaDistricts.json`.
 - Required fields are present: name, accepted answers, party, and bioguideId for members of Congress.
 - Governors: usa.gov and nga.org must name the same person. If they do not, only that state keeps its previous governor, an issue is opened, and everything else is published. More than 5 such states outside the calendar at once stops the run: then a source is broken.
 - Exception: a person can write a governor pin in `pipeline/officials/overrides.json` (see below). It is only used when usa.gov and nga.org disagree, nga.org names exactly the pinned person with the pinned party, and the pin has not expired. Any other mismatch keeps that state's previous governor.

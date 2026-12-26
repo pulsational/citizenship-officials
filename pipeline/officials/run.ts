@@ -20,16 +20,16 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildOfficials, parsePins } from '../../scripts/officials/build.ts';
+import { buildOfficials, parsePins, STATE_CODE } from '../../scripts/officials/build.ts';
 import type { GovernorPin } from '../../scripts/officials/build.ts';
 import { parseOfficials } from '../../src/officials/index.ts';
 import { STATE_SLUGS, fetchAll, ngaTsv } from './fetch.ts';
-import type { Fetched } from './fetch.ts';
+import type { Fetched, Unread } from './fetch.ts';
 import { changesMarkdown, validateOfficials } from './validate.ts';
 import { photoStep, photosMarkdown } from './photos.ts';
 import { BUNDLED_IDS_FILE, loadBundledIds } from './bundled-ids.ts';
 import type { PipelineOfficials } from './validate.ts';
-import { congressOf, keepHouse, majorityOf, parseCalendar, pickSpeaker, readSpeakers, SPEAKER_QUESTIONS } from './transition.ts';
+import { congressOf, keepHouse, majorityOf, parseCalendar, pickSpeaker, readSpeakers, EARLY_SENATORS, SPEAKER_QUESTIONS } from './transition.ts';
 import type { TransitionCalendar } from './transition.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -86,8 +86,10 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   }
   // 2. 生成：nga 页面 → 州长党派表，再走 build.ts 同一套解析
   const ngaDir = join(src, 'nga');
-  if (existsSync(ngaDir)) {
-    writeFileSync(join(src, 'nga_governors_party.tsv'), ngaTsv(STATE_SLUGS.map((slug) => ({ slug, html: readFileSync(join(ngaDir, `${slug}.html`), 'utf8') }))));
+  const unreadFile = join(src, 'unread.json');
+  const unread: Unread[] = existsSync(unreadFile) ? JSON.parse(readFileSync(unreadFile, 'utf8')) : [];
+  if (existsSync(ngaDir) || unread.some((u) => u.site === 'nga.org')) {
+    writeFileSync(join(src, 'nga_governors_party.tsv'), ngaTsv(STATE_SLUGS.filter((slug) => !unread.some((u) => u.site === 'nga.org' && u.slug === slug)).map((slug) => ({ slug, html: readFileSync(join(ngaDir, `${slug}.html`), 'utf8') }))));
   }
   const bank = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'bank.json'), 'utf8'));
   const fetchedDate = (fetched.map((f) => f.fetchedAt).sort().pop() ?? (o.now ?? new Date()).toISOString()).slice(0, 10);
@@ -96,7 +98,7 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   const prev = prevRaw && parseOfficials(prevRaw) ? prevRaw : null;
   const prevVersion: number = prev?.dataVersion ?? 0;
   const now = o.now ?? new Date();
-  const { data, problems, notices, attention, pinStatus } = buildOfficials(src, bank, fetchedDate, { pins, today: now.toISOString().slice(0, 10), now, prev, calendar });
+  const { data, problems, notices, attention, pinStatus, unfilled: nameless } = buildOfficials(src, bank, fetchedDate, { pins, today: now.toISOString().slice(0, 10), now, prev, calendar });
   // 2b. 新一届众议院：没开始不提前换；开始了名单还没更新，开 issue
   const xml = readFileSync(join(src, 'MemberData.xml'), 'utf8'), started = now.getTime() >= Date.parse(calendar.congress.starts);
   const prevCongress: number = prev?.congress ?? calendar.congress.number - 1;
@@ -106,6 +108,22 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
     keepHouse(data.states.byState, prev); congress = prevCongress;
     notices.push(`书记官处已经是第 ${calendar.congress.number} 届名单，${calendar.congress.starts} 才开始，先用上一版`);
   } else if (started && congress < calendar.congress.number) attention.push({ state: null, text: `第 ${calendar.congress.number} 届国会已经开始，书记官处的众议员名单还是第 ${congress} 届` });
+  // 开会前提早换成新名单时，没填的席位随上一版一起算
+  const unfilled: string[] = !started && congress === prevCongress && congressOf(xml) !== prevCongress ? prev?.unfilled ?? [] : nameless;
+  if (unfilled.length) attention.push({ state: null, text: `众议员：${unfilled.length} 个席位书记官处还没填名字，先不写（不当空缺，也不留上一届的人）：${unfilled.join('、')}` });
+  // 2b2. 新参议员：开会前一次换 3 位以上是名单提早换了，整个用上一版；零星的补任照常
+  if (!started && prev) {
+    const came = Object.entries(data.states.byState).flatMap(([st, s]) => s.senators.filter((p) => !(prev.states.byState[st]?.senators ?? []).some((q: { name: string }) => q.name === p.name)));
+    if (came.length >= EARLY_SENATORS) {
+      for (const [st, s] of Object.entries(data.states.byState)) s.senators = prev.states.byState[st]?.senators ?? s.senators;
+      attention.push({ state: null, text: `参议员：senate.gov 在新国会开始（${calendar.congress.starts}）前一次换了 ${came.length} 位，先用上一版，要人看（${came.map((p) => p.name).join('、')}）` });
+    }
+  }
+  // 州页取不到：每个站点一条
+  for (const site of ['usa.gov', 'nga.org'] as const) {
+    const codes = unread.filter((u) => u.site === site);
+    if (codes.length) attention.push({ state: null, text: `${site} 州页取不到：${codes.map((u) => STATE_CODE[u.slug]).join('、')}（${codes.length} 个州，${codes[0].why}）。这些州的州长沿用上一版` });
+  }
   // 2c. 议长
   const [first, second] = SPEAKER_QUESTIONS;
   const speaker = pickSpeaker({ said: readSpeakers(src), before: prev ? prev.national.answers[first] ?? null : null, bank: data.national.answers[first], prevCongress, congress, majority: majorityOf(xml), members, cal: calendar, now });
@@ -120,7 +138,7 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   // 3. 版本：和上一版比内容变了才 +1
   const same = prev && contentHash(prev) === contentHash(data);
   // generatedAt 取生成这一刻（抓取之后），不是程序启动的时间
-  const next: PipelineOfficials = { ...data, dataVersion: same ? Math.max(prevVersion, 1) : prevVersion + 1, generatedAt: (o.now ?? new Date()).toISOString(), congress, fetched };
+  const next: PipelineOfficials = { ...data, dataVersion: same ? Math.max(prevVersion, 1) : prevVersion + 1, generatedAt: (o.now ?? new Date()).toISOString(), congress, unfilled, fetched };
   // 4. 校验（选区表 = 打包的 ZIP 表里的 435 个选区）
   const zips = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'zctaDistricts.json'), 'utf8'));
   const { errors, changes } = validateOfficials(next, prev, problems, { expectedDistricts: new Set(Object.keys(zips.districts)), allowBigChange: o.allowBigChange, calendar, now, attention });

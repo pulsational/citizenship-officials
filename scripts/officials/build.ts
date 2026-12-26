@@ -4,10 +4,10 @@
 //   node scripts/officials/build.ts          # 解析，写 src/data/officials.json，打印对账结果
 // 范围：全国类照题库现任答案；按州：两位参议员、州长、首府；
 // 众议员：本州全部名单（名字 + 第几选区）+ 空缺席位（footnote 原文）；按 ZIP 查选区的表另由 build-zcta.ts 生成（任务 CN）。
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pickGovernor, samePerson } from '../../pipeline/officials/transition.ts';
+import { inOffice, pickGovernor, samePerson } from '../../pipeline/officials/transition.ts';
 import type { GovernorPick, TransitionCalendar } from '../../pipeline/officials/transition.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -38,7 +38,7 @@ export const CAPITALS: Record<string, string> = {
   SC: 'Columbia', SD: 'Pierre', TN: 'Nashville', TX: 'Austin', UT: 'Salt Lake City', VT: 'Montpelier', VA: 'Richmond',
   WA: 'Olympia', WV: 'Charleston', WI: 'Madison', WY: 'Cheyenne',
 };
-const SLUG_TO_CODE: Record<string, string> = {
+export const STATE_CODE: Record<string, string> = {
   alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT', delaware: 'DE',
   florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA', kansas: 'KS', kentucky: 'KY',
   louisiana: 'LA', maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS', missouri: 'MO',
@@ -89,17 +89,27 @@ export function parseHouse(xml: string): Record<string, Rep[]> {
   return out;
 }
 
-/** 空缺席位：member-info 里没有议员名字的那几条，取 footnote 原文（如「Vacancy due to the resignation of …, April 21, 2026.」） */
-export function parseVacancies(xml: string): Record<string, Vacancy[]> {
-  const out: Record<string, Vacancy[]> = {};
+/** 没有议员名字、脚注也没说空缺的席位（新一届名单还没填上）：既不是空缺，也没有人可写。返回「CA-12」「WY-AL」 */
+export function parseUnfilled(xml: string): string[] {
+  return namelessSeats(xml).filter((s) => !/vacan/i.test(s.note)).map((s) => `${s.st}-${s.district === 'At Large' ? 'AL' : s.district}`);
+}
+function namelessSeats(xml: string): { st: string; district: string; note: string }[] {
+  const out: { st: string; district: string; note: string }[] = [];
   for (const m of xml.matchAll(/<member>([\s\S]*?)<\/member>/g)) {
     const x = m[1];
     const info = x.match(/<member-info>([\s\S]*?)<\/member-info>/)?.[1] ?? '';
     if (tag(info, 'official-name')) continue;
     const sd = tag(x, 'statedistrict'), st = sd.slice(0, 2), dnum = sd.slice(2);
     if (!(st in CAPITALS)) continue;
-    (out[st] ??= []).push({ district: dnum === '00' ? 'At Large' : String(+dnum), note: tag(info, 'footnote') || 'Vacancy' });
+    out.push({ st, district: dnum === '00' ? 'At Large' : String(+dnum), note: tag(info, 'footnote') });
   }
+  return out;
+}
+
+/** 空缺席位：member-info 里没有议员名字、脚注写了 vacancy 的那几条，取 footnote 原文（如「Vacancy due to the resignation of …, April 21, 2026.」） */
+export function parseVacancies(xml: string): Record<string, Vacancy[]> {
+  const out: Record<string, Vacancy[]> = {};
+  for (const s of namelessSeats(xml)) if (/vacan/i.test(s.note)) (out[s.st] ??= []).push({ district: s.district, note: s.note });
   return out;
 }
 
@@ -110,7 +120,7 @@ export function parseGovernorParty(tsv: string): Record<string, { name: string; 
   for (const line of tsv.split('\n')) {
     if (!line.trim() || line.startsWith('#')) continue;
     const [slug, , name, party] = line.split('\t');
-    const code = SLUG_TO_CODE[slug];
+    const code = STATE_CODE[slug];
     const p = /^Democrat(ic)?$/.test(party) ? 'D' : party === 'Republican' ? 'R' : party === 'Independent' ? 'I' : null;
     if (!code || !p) throw new Error(`nga 州长党派这一行认不出：${line.slice(0, 80)}`);
     out[code] = { name, party: p };
@@ -162,7 +172,7 @@ export function parsePins(raw: unknown): GovernorPin[] {
 
 /** 从一份原始页面目录（src：senators_cfm.xml、MemberData.xml、usagov/<州>.html、nga_governors_party.tsv）生成官员数据。
  *  problems = 两个来源对不上、字段缺这一类要人看的；fetched = 按州数据的抓取日（YYYY-MM-DD）。pipeline/officials 也调它。 */
-export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { pins?: GovernorPin[]; today?: string; now?: Date; prev?: OfficialsData | null; calendar?: TransitionCalendar } = {}): { data: OfficialsData; problems: string[]; notices: string[]; attention: Attention[]; pinStatus: PinStatus[]; vacancies: Record<string, Vacancy[]> } {
+export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { pins?: GovernorPin[]; today?: string; now?: Date; prev?: OfficialsData | null; calendar?: TransitionCalendar } = {}): { data: OfficialsData; problems: string[]; notices: string[]; attention: Attention[]; pinStatus: PinStatus[]; vacancies: Record<string, Vacancy[]>; unfilled: string[] } {
   const today = opt.today ?? new Date().toISOString().slice(0, 10);
   const now = opt.now ?? new Date(`${today}T12:00:00Z`);
   const notices: string[] = [];
@@ -175,13 +185,21 @@ export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { p
   const houseXml = readFileSync(join(SRC, 'MemberData.xml'), 'utf8');
   const house = parseHouse(houseXml);
   const vacancies = parseVacancies(houseXml);
+  const unfilled = parseUnfilled(houseXml);
   const govParty = parseGovernorParty(readFileSync(join(SRC, 'nga_governors_party.tsv'), 'utf8'));
+  // 这一趟没读到的州页（fetch.ts 记的）。没记在这里却缺了页的州，照旧当少了州
+  const unreadFile = join(SRC, 'unread.json');
+  const unread: { site: string; slug: string }[] = existsSync(unreadFile) ? JSON.parse(readFileSync(unreadFile, 'utf8')) : [];
+  const missed = (site: string, slug: string) => unread.some((u) => u.site === site && u.slug === slug);
   const states: Record<string, StateOfficials> = {};
   const problems: string[] = [];
-  for (const f of readdirSync(join(SRC, 'usagov')).sort()) {
-    const code = SLUG_TO_CODE[f.replace(/\.html$/, '')];
+  const usaDir = join(SRC, 'usagov');
+  const usaFiles = new Set([...(existsSync(usaDir) ? readdirSync(usaDir) : []), ...unread.filter((u) => u.site === 'usa.gov').map((u) => `${u.slug}.html`)]);
+  for (const f of [...usaFiles].sort()) {
+    const slug = f.replace(/\.html$/, '');
+    const code = STATE_CODE[f.replace(/\.html$/, '')];
     if (!code) continue;
-    const html = readFileSync(join(SRC, 'usagov', f), 'utf8');
+    const html = missed('usa.gov', slug) ? '' : readFileSync(join(usaDir, f), 'utf8');
     const { governor, officeCity } = parseGovernor(html);
     const name = f.replace(/\.html$/, '').split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
     if (officeCity && officeCity !== CAPITALS[code]) attention.push({ state: code, text: `${code} 首府表写 ${CAPITALS[code]}，usa.gov 州长办公室在 ${officeCity}` });
@@ -189,7 +207,7 @@ export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { p
     const nSen = (sen[code] ?? []).length;
     if (nSen === 1) attention.push({ state: code, text: `${code} 参议员现在只有 1 位：${sen[code][0].name}` });
     else if (nSen !== 2) problems.push(`${code} 参议员 ${nSen} 位`);
-    if (!(house[code] ?? []).length) problems.push(`${code} 没有众议员`);
+    if (!(house[code] ?? []).length && !vacancies[code] && !unfilled.some((u) => u.startsWith(`${code}-`))) problems.push(`${code} 没有众议员`);
     // 州长名字两个来源对账（规矩在 pipeline/officials/transition.ts）：对不上只冻这一个州，保留上一版，别的州照常
     const make = (name: string, party?: string): Person => { const g = name.split(' '); return { name, accepted: acceptedNames(g.slice(0, -1).join(' '), g[g.length - 1], name), party }; };
     const nga = govParty[code] ?? null, pin = (opt.pins ?? []).find((p) => p.state === code);
@@ -202,6 +220,9 @@ export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { p
       if (pin && samePerson(governor, nga?.name)) { notices.push(`${code} 州长手动 pin（${pin.name}，到期 ${pin.expires}）可以删了：usa.gov 和 nga.org 现在都写 ${governor}`); pinStatus.push({ state: code, status: 'removable' }); }
       else if (pin) pick.frozen = `${pick.frozen ?? `${code} 州长`}；手动 pin（${pin.name}，${pin.party}，到期 ${pin.expires}）${today > pin.expires ? '已过期' : '和 nga.org 对不上'}，不采用`;
     }
+    // 页没读到不算「对不上」：总的那条在 run.ts 里报一次。只有该就任的人还没换上，才单独报这个州
+    const noPage = missed('usa.gov', slug) || missed('nga.org', slug), entry = opt.calendar?.governors.find((g) => g.state === code);
+    if (noPage && pick.frozen && pick.person && !(entry && inOffice(entry, now) && !samePerson(pick.person.name, entry.name))) delete pick.frozen;
     if (pick.note) notices.push(pick.note);
     if (pick.frozen) { if (pick.person) attention.push({ state: code, text: pick.frozen }); else problems.push(`${pick.frozen}，又没有上一版可用`); }
     states[code] = {
@@ -227,7 +248,7 @@ export function buildOfficials(SRC: string, bank: any, fetched: string, opt: { p
     national: { asOf: `${yyyy}-${mm}-${dd}`, answers: national },
     states: { asOf: fetched, byState: states },
   };
-  return { data, problems, notices, attention, pinStatus, vacancies };
+  return { data, problems, notices, attention, pinStatus, vacancies, unfilled };
 }
 
 /** NGA 每州页面（nga.org/governors/<state>/）→ 姓名和党派原文；认不出返回 null */
