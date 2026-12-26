@@ -2,11 +2,12 @@
 // 1 月 3 日换届演练查出来的几处（2026-12-25）。页面是存档真页面改出来的假数据，不联网。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fetchAll, STATE_SLUGS } from '../pipeline/officials/fetch.ts';
 import { run } from '../pipeline/officials/run.ts';
+import { listChanged } from '../pipeline/officials/changed.ts';
 import { parseOfficials } from '../src/officials/index.ts';
 
 const SRC = new URL('../scripts/officials/src', import.meta.url).pathname;
@@ -132,18 +133,67 @@ const unfilled = (pick: (seat: string, i: number) => boolean) => {
 const realVacancies = Object.values(before.states.byState).reduce((n: number, s: any) => n + (s.vacancies?.length ?? 0), 0);
 const vacancies = (d: any) => Object.values(d.states.byState).reduce((n: number, s: any) => n + (s.vacancies?.length ?? 0), 0);
 
-test('约 108 席没填名字：填了的照发，没填的不写空缺、不留上一届的人，要人看', async () => {
-  const r = await go(unfilled((_, i) => i % 4 === 0), '2027-01-03T18:00:00Z');
+const reps = (d: any, st: string) => d.states.byState[st].representatives.length;
+const withheld = (d: any) => ((d.withheld ?? []) as { state: string; since: string; seats: string[] }[]);
+/** 跑完把产物留下当下一趟的上一版 */
+async function chain(src: string, at: string, prev = PREV) {
+  const out = join(dir(), 'o');
+  const r = await run({ out, src, prev, now: new Date(at), log: () => {}, photos: false, pins: [] });
+  return { ...r, file: join(out, 'officials.json') };
+}
+const START = '2027-01-03T18:00:00Z';
+const full120 = () => unfilled(() => false);
+
+test('加州一席没填：加州众议员整个不给，别的州照常，列出是哪个州', async () => {
+  const r = await go(unfilled((seat) => seat === 'CA12'), START);
   assert.deepEqual(r.errors, []);
   assert.ok(parseOfficials(r.data));
-  assert.equal(vacancies(r.data), realVacancies, '真空缺照旧，一个不多');
-  const u = (r.data as any).unfilled as string[];
-  assert.ok(u.length > 100);
-  for (const seat of u.slice(0, 20)) {
-    const [st, n] = seat.split('-');
-    assert.ok(!r.data!.states.byState[st].representatives.some((p) => p.district === n || (n === 'AL' && p.district === 'At Large')), seat);
-  }
-  assert.ok(r.attention!.some((a) => a.startsWith('众议员：') && a.includes(u[0])));
+  assert.equal(reps(r.data, 'CA'), 0);
+  assert.equal(reps(r.data, 'TX'), reps(before, 'TX'));
+  assert.deepEqual((r.data as any).unfilled, ['CA-12']);
+  assert.deepEqual(withheld(r.data).map((w) => [w.state, w.since]), [['CA', new Date(START).toISOString()]]);
+  assert.ok(r.attention!.some((a) => a.startsWith('现在不给众议员的州：CA') && a.includes('https://clerk.house.gov/')), r.attention!.join('\n'));
+});
+
+test('正式空缺不算没填：照旧写空缺，那个州的议员照给；不给的州里空缺也照写', async () => {
+  const vac = Object.entries(before.states.byState).find(([, s]: any) => s.vacancies?.length)![0] as string;
+  const plain = await go(full120(), START);
+  assert.deepEqual(withheld(plain.data), []);
+  assert.ok(reps(plain.data, vac) > 0);
+  const r = await go(unfilled((seat) => seat === `${vac}01`), START);
+  assert.equal(reps(r.data, vac), 0);
+  assert.deepEqual(r.data!.states.byState[vac].vacancies, before.states.byState[vac].vacancies);
+});
+
+test('填齐了自动恢复；还没填齐时「从哪天起」不变', async () => {
+  const one = await chain(unfilled((seat) => seat === 'CA12' || seat === 'CA13'), START);
+  const two = await chain(unfilled((seat) => seat === 'CA12'), '2027-01-04T14:00:00Z', one.file);
+  assert.deepEqual(two.errors, []);
+  assert.equal(withheld(two.data)[0].since, new Date(START).toISOString());
+  assert.equal(listChanged(one.data, two.data), true, '少了一个没填的也要重新发布');
+  const three = await chain(full120(), '2027-01-05T14:00:00Z', two.file);
+  assert.deepEqual(three.errors, [], '整州回来是几十席一起变，不该被「变太多」拦下');
+  assert.equal(reps(three.data, 'CA'), reps(before, 'CA'));
+  assert.deepEqual(withheld(three.data), []);
+  assert.deepEqual((three.data as any).unfilled, []);
+});
+
+test('开会以后某天又冒出一席没名字：那个州先不给，不整份停', async () => {
+  const one = await chain(full120(), START);
+  const two = await chain(unfilled((seat) => seat === 'CA12'), '2027-03-01T14:00:00Z', one.file);
+  assert.deepEqual(two.errors, []);
+  assert.equal(reps(two.data, 'CA'), 0);
+});
+
+test('议长所在的州缺一席：议长照样认得出', async () => {
+  const d = unfilled((seat) => seat === 'NY01');
+  edit(d, 'MemberData.xml', (x) => x.replace('<majority>R</majority>', '<majority>D</majority>'));
+  mkdirSync(join(d, 'speaker'));
+  writeFileSync(join(d, 'speaker', 'clerk.html'), '<a aria-label="Rep. Hakeem Jeffries, Speaker of the House website">x</a>');
+  writeFileSync(join(d, 'speaker', 'house.html'), '<h2>Speaker of the House</h2><h3>Rep. Hakeem Jeffries</h3>');
+  const r = await go(d, START);
+  assert.equal(reps(r.data, 'NY'), 0);
+  assert.match(r.data!.national.answers['2025-30']?.[0] ?? '（空）', /Jeffries/);
 });
 
 test('整州只有一席、那一席没填：名单照常出', async () => {
@@ -151,6 +201,7 @@ test('整州只有一席、那一席没填：名单照常出', async () => {
   assert.deepEqual(r.errors, []);
   assert.deepEqual(names(r.data, 'WY', 'representatives'), []);
   assert.deepEqual((r.data as any).unfilled, ['WY-AL']);
+  assert.deepEqual(withheld(r.data).map((w) => w.state), ['WY']);
 });
 
 test('整州只有一席、那一席是真空缺：名单照常出', async () => {

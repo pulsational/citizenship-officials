@@ -28,7 +28,7 @@ import type { Fetched, Unread } from './fetch.ts';
 import { changesMarkdown, validateOfficials } from './validate.ts';
 import { photoStep, photosMarkdown } from './photos.ts';
 import { BUNDLED_IDS_FILE, loadBundledIds } from './bundled-ids.ts';
-import type { PipelineOfficials } from './validate.ts';
+import type { PipelineOfficials, Withheld } from './validate.ts';
 import { congressOf, keepHouse, majorityOf, parseCalendar, pickSpeaker, readSpeakers, EARLY_SENATORS, SPEAKER_QUESTIONS } from './transition.ts';
 import type { TransitionCalendar } from './transition.ts';
 
@@ -36,8 +36,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
 
 /** 内容指纹：不算 asOf / generatedAt / fetched 这些每天都变的字段，人和党派没变就是同一版 */
-export function contentHash(d: { national: unknown; states: { byState: unknown } }): string {
-  return sha(JSON.stringify({ national: d.national, byState: d.states.byState }));
+export function contentHash(d: { national: unknown; states: { byState: unknown }; unfilled?: string[] }): string {
+  // 没填的席位也算内容：整州不给时填上一席，名单里的人不变，也要重新发布
+  return sha(JSON.stringify({ national: d.national, byState: d.states.byState, ...(d.unfilled?.length ? { unfilled: d.unfilled } : {}) }));
 }
 
 /** 换届日历：谁哪天就任，带出处 */
@@ -109,8 +110,8 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
     notices.push(`书记官处已经是第 ${calendar.congress.number} 届名单，${calendar.congress.starts} 才开始，先用上一版`);
   } else if (started && congress < calendar.congress.number) attention.push({ state: null, text: `第 ${calendar.congress.number} 届国会已经开始，书记官处的众议员名单还是第 ${congress} 届` });
   // 开会前提早换成新名单时，没填的席位随上一版一起算
-  const unfilled: string[] = !started && congress === prevCongress && congressOf(xml) !== prevCongress ? prev?.unfilled ?? [] : nameless;
-  if (unfilled.length) attention.push({ state: null, text: `众议员：${unfilled.length} 个席位书记官处还没填名字，先不写（不当空缺，也不留上一届的人）：${unfilled.join('、')}` });
+  const heldOver = !started && congress === prevCongress && congressOf(xml) !== prevCongress;
+  const unfilled: string[] = heldOver ? prev?.unfilled ?? [] : nameless;
   // 2b2. 新参议员：开会前一次换 3 位以上是名单提早换了，整个用上一版；零星的补任照常
   if (!started && prev) {
     const came = Object.entries(data.states.byState).flatMap(([st, s]) => s.senators.filter((p) => !(prev.states.byState[st]?.senators ?? []).some((q: { name: string }) => q.name === p.name)));
@@ -133,12 +134,21 @@ export async function run(o: RunOptions): Promise<{ ok: boolean; errors: string[
   // 全国类的日期只往前走：app 不收日期变旧的名单。议长变了，日期写今天
   const changed = prev && JSON.stringify(prev.national.answers[first] ?? null) !== JSON.stringify(speaker.answers);
   data.national.asOf = [data.national.asOf, prev?.national.asOf ?? '', ...(changed ? [now.toISOString().slice(0, 10)] : [])].sort().pop()!;
+  // 2d. 有一席没填名字的州，众议员整个先不给：只写一部分的话，跨两个选区的 ZIP 会把另一席的人当成答案。填齐了下一趟自动回来。
+  //     放在认议长之后：议长那个州也可能在里面。正式空缺（脚注写了 vacancy）不算没填，照写
+  const since = new Map((prev?.withheld ?? []).map((w: Withheld) => [w.state, w.since]));
+  const withheld: Withheld[] = heldOver ? prev?.withheld ?? [] : [...new Set(unfilled.map((u) => u.split('-')[0]))].sort().map((state) => {
+    const s = data.states.byState[state], seats = s.representatives.map((r) => r.district);
+    s.representatives = [];
+    return { state, since: since.get(state) ?? now.toISOString(), seats };
+  });
+  if (withheld.length) attention.push({ state: null, text: `现在不给众议员的州：${withheld.map((w) => w.state).join('、')}。书记官处这些席位还没填名字：${unfilled.join('、')}。填齐了自动恢复；官方名单 https://clerk.house.gov/Members` });
   for (const n of notices) log(`注意：${n}`);
   for (const a of attention) log(`要人看：${a.text}`);
   // 3. 版本：和上一版比内容变了才 +1
   const same = prev && contentHash(prev) === contentHash(data);
   // generatedAt 取生成这一刻（抓取之后），不是程序启动的时间
-  const next: PipelineOfficials = { ...data, dataVersion: same ? Math.max(prevVersion, 1) : prevVersion + 1, generatedAt: (o.now ?? new Date()).toISOString(), congress, unfilled, fetched };
+  const next: PipelineOfficials = { ...data, dataVersion: same ? Math.max(prevVersion, 1) : prevVersion + 1, generatedAt: (o.now ?? new Date()).toISOString(), congress, unfilled, withheld, fetched };
   // 4. 校验（选区表 = 打包的 ZIP 表里的 435 个选区）
   const zips = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'zctaDistricts.json'), 'utf8'));
   const { errors, changes } = validateOfficials(next, prev, problems, { expectedDistricts: new Set(Object.keys(zips.districts)), allowBigChange: o.allowBigChange, calendar, now, attention });
