@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T14:11:07.835Z",
+ "generatedAt": "2027-01-01T22:07:09.144Z",
  "entries": [
   {
    "id": "B000944",
@@ -35,6 +35,40 @@
    "restrictions": "",
    "attributionRequired": true,
    "fetchedAt": "2026-12-09T17:46:46.596Z"
+  },
+  {
+   "id": "gov-MI",
+   "name": "Jocelyn Benson",
+   "file": "photos/gov-MI.jpg",
+   "sha256": "7c695ebc053b22b91cc188fe000ec59a7ff49237a037290de2df3baf7086b3a0",
+   "bytes": 6061,
+   "source": "wikimedia-commons",
+   "filePage": "https://commons.wikimedia.org/wiki/File:Jocelyn_Benson_53663388489_o_(1).jpg",
+   "commonsFile": "Jocelyn Benson 53663388489 o (1).jpg",
+   "license": "Public domain",
+   "licenseUrl": "",
+   "artist": "Joshua Qualls (Massachusetts Governor's Press Office)",
+   "credit": "https://www.flickr.com/photos/massgovernor/albums/72177720316305040",
+   "restrictions": "",
+   "attributionRequired": false,
+   "fetchedAt": "2027-01-01T22:07:09.144Z"
+  },
+  {
+   "id": "gov-NM",
+   "name": "Deb Haaland",
+   "file": "photos/gov-NM.jpg",
+   "sha256": "e8712f843a2d5ddf9cb37fe556bdbbd0e5ee111eafe6c8cb16cfeec068cad33c",
+   "bytes": 7155,
+   "source": "wikimedia-commons",
+   "filePage": "https://commons.wikimedia.org/wiki/File:Deb_Haaland,_official_portrait,_116th_Congress_(cropped).jpg",
+   "commonsFile": "Deb Haaland, official portrait, 116th Congress (cropped).jpg",
+   "license": "Public domain",
+   "licenseUrl": "",
+   "artist": "Franmarie Metzler",
+   "credit": "haaland.house.gov",
+   "restrictions": "",
+   "attributionRequired": false,
+   "fetchedAt": "2027-01-01T22:07:09.144Z"
   }
  ],
  "missing": [
